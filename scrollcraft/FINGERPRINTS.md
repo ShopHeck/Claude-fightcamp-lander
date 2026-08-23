@@ -30,8 +30,9 @@ changes only grammar and world will fail it.
 |---|---|---|---|---|---|---|---|---|
 | camp-clock (FightCamp) | Live surface | App chrome: a fixed status bar of live readouts, plus a phase rail that is the section index and jumps | The surface already in a state: a session log with no plan attached to it | flow, pin, reveal, pan, flow, pin (peak), flow, pin. 8 acts, 13.5vh, zero scrub | A real input beside a run record of the cut the visitor just drove, footer inside the pinned stage | The cut clock: scroll velocity is the cut rate, integrated over the path actually driven, and you can miss weight | Dense instrument. Off-black, one orange, no photography | `/experience/`, a static page inside a Next.js app |
 
-*(first row. It shares nothing with anything, because there was nothing to share
-with; from here on this table is the constraint.)*
+| the-collapse (FightCamp) | Split stage | The divider: two side labels, a balance beam, the running score, the stage readout and the safety line | The split established 50/50, both headlines readable at once | flow, pin, flow, reveal, pin, flow, pin (peak). 7 acts, 11.6vh, zero scrub | The collapse: the losing column is pushed off the edge and the winner takes the screen with the CTA inside it | The split ratio is a running scoreboard: every act settles a comparison and moves the divider | Two grounds, one per side: clinical bone against off-black, one accent hue at two lightnesses | `/weight-cut/`, a static page inside a Next.js app |
+
+*(two rows. the-collapse clears camp-clock on all six dimensions.)*
 
 ---
 
@@ -51,6 +52,13 @@ as a constraint, so writing them down is the whole point.
 - **The 8 acts at 13.5vh band**, and the flow/pin/reveal/pan/flow/pin/flow/pin
   order.
 - **Dense instrument with a single orange on off-black.**
+- **Split stage** as a grammar, and **the divider as the only chrome**.
+- **A two-ground page**: one light, one dark, held for the whole scroll, with a
+  single accent hue at two lightnesses.
+- **A close that is the format resolving** rather than a separate closing act.
+- **The split ratio as a scoreboard.** Any later build that moves a layout
+  boundary to express an argument is repeating this.
+- **The 7 acts at 11.6vh band**, and the flow/pin/flow/reveal/pin/flow/pin order.
 
 ---
 

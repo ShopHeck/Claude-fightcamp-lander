@@ -1,0 +1,7 @@
+{
+  "name": "the-collapse-lab",
+  "private": true,
+  "dependencies": {
+    "playwright-core": "^1.62.1"
+  }
+}
