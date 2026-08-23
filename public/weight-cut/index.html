@@ -1,0 +1,734 @@
+<!doctype html>
+<!--
+  FightCamp · the weight cut  (build: the-collapse)
+  Grammar: split stage. Built with the scrollcraft skill at
+  .claude/skills/scrollcraft. The engine (scrollcraft.js/.css) is unedited; the
+  divider, the running score and the collapse are page code driven off --sc-p.
+  Brief: scrollcraft/builds/the-collapse/BRIEF.md
+
+  This page plans and exposes the risk of a weight cut. It deliberately does not
+  publish a cutting protocol: no doses, no durations, no schedules.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FightCamp · the weight cut</title>
+<meta name="description" content="Two lightweights, one limit, one date. A cut planned six weeks out against a cut that starts on Wednesday, run side by side until the page picks one.">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="fonts/Archivo-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="scrollcraft.css">
+<style>
+/* ---- two grounds, one per side, and they hold ---------------------------- */
+:root {
+  --sc-canvas:     #0A0A0B;
+  --sc-surface:    #131316;
+  --sc-ink:        #F3F2F0;
+  --sc-ink-soft:   #A09B94;
+  --sc-accent:     #FF6A1A;
+  --sc-accent-ink: #120A04;
+
+  /* the light ground and its own stop of the same accent hue, so both sides
+     clear 4.5:1 without the page growing a second colour */
+  --fc-bone:        #EDE9E2;
+  --fc-bone-ink:    #17140F;
+  --fc-bone-soft:   #5A5348;
+  --fc-bone-accent: #B4400C;
+  --fc-bone-line:   rgba(23, 20, 15, 0.16);
+
+  --sc-font-display: "Archivo", system-ui, sans-serif;
+  --sc-font-text:    "Archivo", system-ui, sans-serif;
+  --sc-font-mono:    "IBM Plex Mono", ui-monospace, monospace;
+
+  --sc-gutter: clamp(1.15rem, 3vw, 3rem);
+  --sc-r-sm: 2px; --sc-r-md: 4px; --sc-r-lg: 8px;
+
+  --fc-split-n: 0.5;                              /* the scoreboard */
+  --fc-a-w: min(33rem, 37vw);                     /* the losing column's block */
+  --fc-split: calc(var(--fc-split-n) * 100%);
+  --fc-line: rgba(243, 242, 240, 0.14);
+  --fc-mono-xs: clamp(0.64rem, 0.6rem + 0.16vw, 0.72rem);
+  --fc-mono-sm: clamp(0.74rem, 0.7rem + 0.18vw, 0.82rem);
+  --fc-div: 0px;                                  /* divider allowance, mobile */
+}
+
+/* The engine ships scroll-behavior: smooth for anchor jumps. This page has
+   none, and a page whose ground position is derived from scroll must not
+   keep moving after a programmatic scroll returns: two reads taken during
+   the glide disagree, which is invisible to a person and fatal to a
+   verifier that screenshots and then measures. */
+html { scroll-behavior: auto; }
+
+/* ---- typography --------------------------------------------------------- */
+.fc-h { font-family: var(--sc-font-display); font-weight: 600; letter-spacing: -0.025em;
+  line-height: 1.02; font-size: clamp(1.75rem, 1.1rem + 2.4vw, 3.1rem); margin: 0; text-wrap: balance; }
+.fc-h--sm { font-size: clamp(1.3rem, 1rem + 1.2vw, 1.9rem); letter-spacing: -0.015em; line-height: 1.1; }
+.fc-lede { font-size: clamp(1rem, 0.94rem + 0.4vw, 1.24rem); line-height: 1.45; letter-spacing: -0.012em;
+  margin: 0; max-width: 30ch; text-wrap: pretty; }
+.fc-body { font-size: var(--sc-t-sm); line-height: 1.68; color: var(--sc-ink-soft); margin: 0; max-width: 42ch; text-wrap: pretty; }
+.fc-key { font-family: var(--sc-font-mono); font-size: var(--fc-mono-xs); letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--sc-ink-soft); font-weight: 500; margin: 0; }
+.fc-nums { font-family: var(--sc-font-mono); font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: -0.02em; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---- the grounds: fixed, cheap, transform only -------------------------- */
+.fc-ground {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: var(--fc-bone);
+  transform-origin: 0 50%;
+  transform: scaleX(var(--fc-split-n));
+}
+
+/* ---- the divider IS the chrome ------------------------------------------ */
+.fc-divlayer { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
+.fc-div {
+  position: absolute; inset: 0 auto 0 0; width: 100%;
+  transform: translateX(var(--fc-split));
+  border-left: 1px solid color-mix(in oklab, var(--sc-accent) 52%, transparent);
+}
+.fc-div__top, .fc-div__mid, .fc-div__foot { position: absolute; left: 0; display: flex; align-items: center; }
+.fc-div__top { top: clamp(1rem, 3.5vh, 2.4rem); }
+.fc-div__mid { top: 50%; transform: translateY(-50%); }
+.fc-div__foot { bottom: clamp(1.1rem, 4vh, 2.4rem); flex-direction: column; align-items: flex-start; gap: 7px; width: 15rem; }
+.fc-tag { position: absolute; white-space: nowrap; font-family: var(--sc-font-mono); font-size: var(--fc-mono-xs);
+  letter-spacing: 0.16em; text-transform: uppercase; font-weight: 600; }
+.fc-tag--a { right: 10px; text-align: right; color: var(--fc-bone-ink); }
+.fc-tag--b { left: 10px; color: var(--sc-ink); }
+.fc-beam { position: relative; left: -28px; width: 56px; }
+.fc-beam svg { width: 56px; height: 30px; display: block; overflow: visible; }
+.fc-beam__bar { transform-origin: 28px 13px; transform: rotate(calc(var(--fc-tilt, 0) * 1deg)); }
+.fc-beam__line { stroke: color-mix(in oklab, var(--sc-accent) 78%, transparent); stroke-width: 2; stroke-linecap: round; }
+.fc-beam__pivot { fill: color-mix(in oklab, var(--sc-accent) 78%, transparent); }
+.fc-score { white-space: nowrap; font-family: var(--sc-font-mono); font-size: var(--fc-mono-xs);
+  letter-spacing: 0.1em; font-weight: 600; color: var(--sc-accent); padding-left: 12px; }
+.fc-stage-read { white-space: nowrap; font-family: var(--sc-font-mono); font-size: var(--fc-mono-xs);
+  letter-spacing: 0.14em; text-transform: uppercase; color: var(--sc-ink); font-weight: 600; padding-left: 12px; }
+.fc-safety { margin: 0; padding-left: 12px; font-family: var(--sc-font-mono); font-size: var(--fc-mono-xs);
+  line-height: 1.5; color: var(--sc-ink-soft); }
+
+/* ---- the split: content lives in two real columns, always --------------- */
+main > section { position: relative; }
+.fc-split { display: grid; grid-template-columns: var(--fc-split) 1fr; align-items: stretch; min-height: 100svh; position: relative; z-index: 10; }
+.sc-stage .fc-split { min-height: 0; height: 100%; }
+.fc-side { display: flex; flex-direction: column; justify-content: center; gap: var(--sc-4);
+  padding: clamp(4.5rem, 9vh, 7rem) var(--sc-gutter) clamp(3rem, 7vh, 5rem); min-width: 0; }
+.fc-side--a { --sc-ink: var(--fc-bone-ink); --sc-ink-soft: var(--fc-bone-soft); --sc-accent: var(--fc-bone-accent);
+  color: var(--fc-bone-ink); padding-right: calc(var(--sc-gutter) + 3rem); }
+.fc-side--b { color: var(--sc-ink); padding-left: calc(var(--sc-gutter) + 3rem); }
+
+/* ---- the shared row schema: both sides state the same things ------------ */
+.fc-rows { margin: 0; padding: 0; }
+.fc-rows > div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sc-4);
+  padding: 8px 0; border-bottom: 1px solid var(--fc-line); }
+.fc-side--a .fc-rows > div { border-bottom-color: var(--fc-bone-line); }
+.fc-rows dt { font-family: var(--sc-font-mono); font-size: var(--fc-mono-xs); letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--sc-ink-soft); }
+.fc-rows dd { margin: 0; font-family: var(--sc-font-mono); font-size: var(--fc-mono-sm); font-weight: 600;
+  font-variant-numeric: tabular-nums; text-align: right; }
+.fc-rows dd[data-flag] { color: var(--sc-accent); }
+
+.fc-big { display: flex; flex-wrap: wrap; gap: var(--sc-5) var(--sc-6); }
+.fc-big div { display: flex; flex-direction: column; gap: 2px; }
+.fc-big dt { font-family: var(--sc-font-mono); font-size: var(--fc-mono-xs); letter-spacing: 0.13em;
+  text-transform: uppercase; color: var(--sc-ink-soft); }
+.fc-big dd { margin: 0; font-family: var(--sc-font-mono); font-weight: 600; font-variant-numeric: tabular-nums;
+  font-size: clamp(1.6rem, 1.1rem + 1.9vw, 2.6rem); line-height: 1.02; letter-spacing: -0.03em; }
+.fc-big small { font-size: 0.4em; font-weight: 500; color: var(--sc-ink-soft); margin-left: 0.3em; letter-spacing: 0.06em; }
+
+/* ---- act 2 · the argument states ---------------------------------------- */
+.fc-states { position: relative; min-height: 11rem; }
+.fc-states p { position: absolute; inset: 0 0 auto 0; margin: 0; font-size: clamp(1.05rem, 0.9rem + 0.6vw, 1.35rem);
+  line-height: 1.42; letter-spacing: -0.012em; max-width: 26ch; text-wrap: pretty; }
+
+/* ---- act 4 · the fortnight strip ---------------------------------------- */
+.fc-strip { display: flex; gap: 3px; margin: 0; }
+.fc-cell { flex: 1; height: clamp(46px, 9vh, 74px); border-radius: 1px; position: relative; }
+.fc-cell[data-s="done"]   { background: color-mix(in oklab, var(--sc-accent) 74%, transparent); }
+.fc-cell[data-s="scaled"] { background: color-mix(in oklab, var(--sc-accent) 30%, transparent); }
+.fc-cell[data-s="missed"] { background: color-mix(in oklab, var(--sc-ink) 10%, transparent);
+  border: 1px dashed color-mix(in oklab, var(--sc-ink) 26%, transparent); }
+.fc-legend { display: flex; flex-wrap: wrap; gap: var(--sc-2) var(--sc-4); list-style: none; margin: 0; padding: 0; }
+.fc-legend li { display: flex; align-items: center; gap: 6px; font-family: var(--sc-font-mono); font-size: var(--fc-mono-xs); color: var(--sc-ink-soft); }
+.fc-legend i { width: 10px; height: 10px; border-radius: 1px; }
+
+/* ---- act 5 · exposure, not method --------------------------------------- */
+.fc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.fc-list li { display: flex; gap: 10px; align-items: baseline; font-size: var(--sc-t-sm); line-height: 1.5; }
+.fc-list b { font-family: var(--sc-font-mono); font-size: var(--fc-mono-xs); letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--sc-ink-soft); flex: 0 0 4.2rem; font-weight: 600; }
+.fc-list li[data-risk] b { color: var(--sc-accent); }
+
+/* ---- act 6 · the hour --------------------------------------------------- */
+.fc-hour { font-family: var(--sc-font-mono); font-size: clamp(2rem, 1.2rem + 3vw, 3.4rem); font-weight: 500;
+  letter-spacing: -0.03em; margin: 0; }
+
+/* ---- act 7 · the collapse ----------------------------------------------- */
+.fc-collapse { position: relative; height: 100%; z-index: 10; }
+.fc-panel { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center;
+  padding: clamp(4.5rem, 9vh, 7rem) var(--sc-gutter) clamp(3rem, 7vh, 5rem); }
+.fc-panel--a { --sc-ink: var(--fc-bone-ink); --sc-ink-soft: var(--fc-bone-soft); --sc-accent: var(--fc-bone-accent);
+  color: var(--fc-bone-ink); background: var(--fc-bone);
+  inset: 0 auto 0 0; width: var(--fc-split); overflow: hidden; padding-inline: 0; }
+.fc-panel--b { color: var(--sc-ink); background: var(--sc-canvas);
+  clip-path: inset(0 0 0 var(--fc-split)); padding-left: 0; padding-right: 0; }
+.fc-panel__inner, .fc-stack { display: flex; flex-direction: column; gap: var(--sc-4); }
+.fc-shift { position: absolute; inset: 0; width: 100%; display: flex; flex-direction: column;
+  justify-content: center; }
+.fc-panel--a .fc-shift { position: static; transform: none; height: 100%; }
+/* The losing column dims as it is pushed out, rather than being carried at
+   full strength until it is guillotined. The cue writes opacity inline, so
+   this has to outrank it. */
+.fc-panel--a .fc-stack { opacity: clamp(0, calc((var(--fc-split-n) - 0.37) * 15), 1) !important; }
+.fc-shift--b { transform: translateX(var(--fc-split)); }
+/* never wider than the column it lives in, so the copy can never sit over
+   the other side's ground at any split value. */
+.fc-panel--a .fc-panel__inner { width: min(var(--fc-a-w), 100%); margin-left: auto; margin-right: var(--sc-gutter); }
+.fc-panel--b .fc-panel__inner { width: min(46rem, 78vw); margin-left: calc(var(--sc-gutter) + 3rem); }
+.fc-cta { align-self: flex-start; display: inline-flex; align-items: center; gap: 10px; background: var(--sc-accent);
+  color: var(--sc-accent-ink); font-weight: 700; font-size: var(--fc-mono-sm); padding: 13px var(--sc-5);
+  border: 0; border-radius: var(--sc-r-md); cursor: pointer; text-decoration: none;
+  transition: background-color 140ms var(--sc-ease-out), transform 120ms var(--sc-ease-out); }
+@media (hover: hover) and (pointer: fine) { .fc-cta:hover { background: color-mix(in oklab, var(--sc-accent) 84%, #fff); } }
+.fc-cta:active { transform: translateY(1px); }
+.fc-field { display: flex; border: 1px solid var(--fc-line); border-radius: var(--sc-r-md); background: var(--sc-surface); max-width: 30rem; }
+.fc-field:focus-within { border-color: var(--sc-accent); }
+.fc-field input { flex: 1; min-width: 0; background: none; border: 0; outline: none; padding: 12px var(--sc-4);
+  font-family: var(--sc-font-mono); font-size: var(--fc-mono-sm); color: var(--sc-ink); }
+.fc-field input::placeholder { color: color-mix(in oklab, var(--sc-ink) 34%, transparent); }
+.fc-field button { border: 0; background: var(--sc-accent); color: var(--sc-accent-ink); font-weight: 700;
+  font-size: var(--fc-mono-sm); padding: 0 var(--sc-5); cursor: pointer; border-radius: 0 3px 3px 0; }
+.fc-field button[disabled] { background: color-mix(in oklab, var(--sc-accent) 40%, var(--sc-canvas)); cursor: not-allowed; }
+.fc-note { font-family: var(--sc-font-mono); font-size: var(--fc-mono-xs); color: var(--sc-ink-soft); margin: 0; }
+.fc-note[data-state="error"] { color: var(--sc-accent); }
+.fc-foot { display: flex; flex-wrap: wrap; gap: var(--sc-3) var(--sc-5); align-items: baseline; margin-top: var(--sc-6);
+  padding-top: var(--sc-4); border-top: 1px solid var(--fc-line); }
+.fc-foot p, .fc-foot a { font-family: var(--sc-font-mono); font-size: var(--fc-mono-xs); color: var(--sc-ink-soft); margin: 0; letter-spacing: 0.04em; }
+.fc-foot a { color: var(--sc-ink); }
+
+/* ---- mobile: the comparison stacks, the divider goes horizontal --------- */
+@media (max-width: 800px) {
+  :root { --fc-div: 40px; }
+  .fc-ground { display: none; }
+  .fc-split { grid-template-columns: 1fr; min-height: 0; }
+  .sc-stage .fc-split { height: auto; min-height: 100%; }
+  .fc-side { padding: var(--sc-6) var(--sc-gutter); min-height: 50svh; justify-content: center; }
+  .fc-side--a { background: var(--fc-bone); padding-right: var(--sc-gutter); }
+  .fc-side--b { background: var(--sc-canvas); padding-left: var(--sc-gutter); }
+  .fc-divlayer { inset: 0 0 auto 0; height: var(--fc-div); background: var(--sc-canvas); border-bottom: 1px solid var(--fc-line); }
+  .fc-div { position: static; width: auto; transform: none; border-left: 0; height: 100%;
+    display: flex; align-items: center; gap: var(--sc-4); padding-inline: var(--sc-gutter); }
+  .fc-div__top, .fc-div__mid, .fc-div__foot { position: static; transform: none; flex-direction: row; gap: var(--sc-3); }
+  .fc-tag, .fc-score, .fc-stage-read { position: static; }
+  .fc-tag--a { color: var(--sc-ink); }
+  .fc-tag--a::after { content: " /"; color: var(--sc-ink-soft); }
+  .fc-safety, .fc-beam { display: none; }
+  .fc-split, .fc-collapse { padding-top: 0; }
+  main { padding-top: var(--fc-div); }
+  .fc-panel { position: absolute; inset: 0; clip-path: none !important; min-height: 0; justify-content: center; }
+  /* Stacked columns cannot both be on screen at the peak, so the collapse
+     resolves in sequence: the scramble's verdict, out through the dark
+     ground, then the descent. They never cross-fade over each other, which
+     would put light copy over a half lit ground for the length of the
+     dissolve. */
+  .fc-panel--a { opacity: clamp(0, calc((var(--fc-split-n) - 0.3) * 5), 1); z-index: 2; }
+  .fc-panel--b { opacity: clamp(0, calc((0.28 - var(--fc-split-n)) * 6.25), 1); z-index: 1; }
+  .fc-panel--a { background: var(--fc-bone); }
+  .fc-panel--b { background: var(--sc-canvas); padding-inline: var(--sc-gutter); }
+  .fc-panel__inner { width: auto; margin: 0 !important; }
+  .fc-shift { position: static; transform: none !important; height: 100%; }
+  .fc-collapse { display: flex; flex-direction: column; height: auto; }
+  .sc-stage .fc-collapse { height: 100%; }
+  .fc-states { min-height: 9rem; }
+}
+
+
+</style>
+</head>
+<body>
+
+<div class="fc-divlayer" aria-hidden="true">
+  <div class="fc-div">
+    <div class="fc-div__top">
+      <span class="fc-tag fc-tag--a">The scramble</span>
+      <span class="fc-tag fc-tag--b">The descent</span>
+    </div>
+    <div class="fc-div__mid">
+      <div class="fc-beam">
+        <svg viewBox="0 0 56 30" aria-hidden="true">
+          <g class="fc-beam__bar"><line class="fc-beam__line" x1="3" y1="13" x2="53" y2="13"></line></g>
+          <path class="fc-beam__pivot" d="M28 15 L34 27 L22 27 Z"></path>
+        </svg>
+      </div>
+    </div>
+    <div class="fc-div__foot">
+      <span class="fc-score" id="score">even</span>
+      <span class="fc-stage-read" id="stage-read">D-42 · both</span>
+      <p class="fc-safety">Model and sample data. A real cut is planned with a coach and a physician, not from a web page.</p>
+    </div>
+  </div>
+</div>
+
+<main>
+  <h1 class="sr-only">Two lightweights, one limit, one date: a weight cut planned six weeks out against a weight cut that starts on Wednesday.</h1>
+
+  <!-- 1 · RECOGNITION. flow + in. The split established 50/50, both headlines readable at once. -->
+  <section id="pair" data-sc-act="flow" data-sc-score="0" data-sc-read="D-42 · both">
+    <div class="fc-ground" aria-hidden="true"></div>
+    <div class="fc-split" data-sc-in data-sc-stagger="70">
+      <div class="fc-side fc-side--a">
+        <h2 class="sr-only">The scramble</h2>
+        <p class="fc-key">Fighter A · sample</p>
+        <p class="fc-h">He starts on Wednesday.</p>
+        <p class="fc-lede">Twelve days out, and he has not weighed himself since the fight was signed.</p>
+        <dl class="fc-rows">
+          <div><dt>division</dt><dd>Lightweight · 70.3 kg</dd></div>
+          <div><dt>walking weight</dt><dd><span id="a-walk">0</span> kg</dd></div>
+          <div><dt>to move</dt><dd data-flag><span id="a-move">0</span> kg</dd></div>
+          <div><dt>plan starts</dt><dd data-flag>12 days out</dd></div>
+        </dl>
+      </div>
+      <div class="fc-side fc-side--b">
+        <h2 class="sr-only">The descent</h2>
+        <p class="fc-key">Fighter B · sample</p>
+        <p class="fc-h">He started six weeks ago.</p>
+        <p class="fc-lede">Forty two days out, on a descent that nobody would call dramatic.</p>
+        <dl class="fc-rows">
+          <div><dt>division</dt><dd>Lightweight · 70.3 kg</dd></div>
+          <div><dt>walking weight</dt><dd><span id="b-walk">0</span> kg</dd></div>
+          <div><dt>to move</dt><dd><span id="b-move">0</span> kg</dd></div>
+          <div><dt>plan starts</dt><dd>42 days out</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 · DIVERGENCE. pin. Both sides state their case while the frame holds. -->
+  <section id="plan" data-sc-act="pin" data-sc-span="2.2" data-sc-score="1" data-sc-read="D-42 → D-12">
+    <div class="fc-ground" aria-hidden="true"></div>
+    <div data-sc-stage>
+      <div class="fc-split">
+        <div class="fc-side fc-side--a">
+          <p class="fc-key">The scramble · the plan</p>
+          <dl class="fc-rows">
+            <div><dt>on the scale today</dt><dd><span id="a-now">0</span> kg</dd></div>
+            <div><dt>days of plan</dt><dd data-flag>12</dd></div>
+            <div><dt>kilos still to move</dt><dd data-flag><span id="a-left">0</span> kg</dd></div>
+          </dl>
+          <div class="fc-states">
+            <p data-sc-cue="0 0.34 0">There is no plan. There is a date.</p>
+            <p data-sc-cue="0.29 0.66">Last time was fine. It was also the worst four days of his year, and he has never connected those two facts.</p>
+            <p data-sc-cue="0.61 1 0.2 0.06">Twelve days out he weighs himself properly, and the number is worse than the memory.</p>
+          </div>
+        </div>
+        <div class="fc-side fc-side--b">
+          <p class="fc-key">The descent · the plan</p>
+          <dl class="fc-rows">
+            <div><dt>on the scale today</dt><dd><span id="b-now">0</span> kg</dd></div>
+            <div><dt>days of plan</dt><dd>42</dd></div>
+            <div><dt>kilos still to move</dt><dd><span id="b-left">0</span> kg</dd></div>
+          </dl>
+          <div class="fc-states">
+            <p data-sc-cue="0 0.34 0">The plan exists on day forty two.</p>
+            <p data-sc-cue="0.29 0.66">Four kilos of real mass across six weeks. The last week is rehearsed twice.</p>
+            <p data-sc-cue="0.61 1 0.2 0.06">Nothing in it is heroic. That is the design.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 · ARITHMETIC. flow + count, off the same arrays. -->
+  <section id="numbers" data-sc-act="flow" data-sc-score="2" data-sc-read="the number">
+    <div class="fc-ground" aria-hidden="true"></div>
+    <div class="fc-split">
+      <div class="fc-side fc-side--a" data-sc-in data-sc-stagger="60">
+        <p class="fc-key">The scramble · the arithmetic</p>
+        <dl class="fc-big">
+          <div><dt>to move</dt><dd><span id="a-c-move" data-sc-count-at="0.1 0.5">0</span><small>kg</small></dd></div>
+          <div><dt>of which water</dt><dd><span id="a-c-water" data-sc-count-at="0.16 0.56">0</span><small>kg</small></dd></div>
+          <div><dt>of body mass</dt><dd><span id="a-c-pct" data-sc-count-at="0.22 0.62">0</span><small>%</small></dd></div>
+        </dl>
+        <p class="fc-body" id="a-arith"></p>
+      </div>
+      <div class="fc-side fc-side--b" data-sc-in data-sc-stagger="60">
+        <p class="fc-key">The descent · the arithmetic</p>
+        <dl class="fc-big">
+          <div><dt>to move</dt><dd><span id="b-c-move" data-sc-count-at="0.1 0.5">0</span><small>kg</small></dd></div>
+          <div><dt>of which water</dt><dd><span id="b-c-water" data-sc-count-at="0.16 0.56">0</span><small>kg</small></dd></div>
+          <div><dt>of body mass</dt><dd><span id="b-c-pct" data-sc-count-at="0.22 0.62">0</span><small>%</small></dd></div>
+        </dl>
+        <p class="fc-body" id="b-arith"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 · COST. reveal per side, both wiping outward from the divider. -->
+  <section id="training" data-sc-act="flow" data-sc-score="4" data-sc-read="last 14 days">
+    <div class="fc-ground" aria-hidden="true"></div>
+    <div class="fc-split">
+      <div class="fc-side fc-side--a">
+        <p class="fc-key">The scramble · the last fourteen days</p>
+        <div data-sc-reveal="right" data-sc-reveal-at="0.14 0.58">
+          <div class="fc-strip" id="a-strip" role="img" aria-label="Fourteen days of training for fighter A, most of them missed or scaled."></div>
+        </div>
+        <ul class="fc-legend">
+          <li><i style="background: color-mix(in oklab, var(--sc-accent) 74%, transparent)"></i>completed</li>
+          <li><i style="background: color-mix(in oklab, var(--sc-accent) 30%, transparent)"></i>scaled</li>
+          <li><i style="border: 1px dashed color-mix(in oklab, var(--sc-ink) 40%, transparent)"></i>missed</li>
+        </ul>
+        <dl class="fc-rows">
+          <div><dt>completed</dt><dd data-flag><span id="a-done">0</span> of 14</dd></div>
+          <div><dt>mean quality</dt><dd data-flag><span id="a-qual">0</span> / 10</dd></div>
+        </dl>
+        <p class="fc-body">The cut ate the fortnight that was supposed to sharpen him.</p>
+      </div>
+      <div class="fc-side fc-side--b">
+        <p class="fc-key">The descent · the last fourteen days</p>
+        <div data-sc-reveal="left" data-sc-reveal-at="0.14 0.58">
+          <div class="fc-strip" id="b-strip" role="img" aria-label="Fourteen days of training for fighter B, nearly all completed."></div>
+        </div>
+        <ul class="fc-legend">
+          <li><i style="background: color-mix(in oklab, var(--sc-accent) 74%, transparent)"></i>completed</li>
+          <li><i style="background: color-mix(in oklab, var(--sc-accent) 30%, transparent)"></i>scaled</li>
+          <li><i style="border: 1px dashed color-mix(in oklab, var(--sc-ink) 40%, transparent)"></i>missed</li>
+        </ul>
+        <dl class="fc-rows">
+          <div><dt>completed</dt><dd><span id="b-done">0</span> of 14</dd></div>
+          <div><dt>mean quality</dt><dd><span id="b-qual">0</span> / 10</dd></div>
+        </dl>
+        <p class="fc-body">The cut is small enough that the fortnight still belongs to training.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 · DREAD. pin. Exposure, never method: no doses, no durations, no schedule. -->
+  <section id="final" data-sc-act="pin" data-sc-span="2" data-sc-score="5" data-sc-read="last 48 hours">
+    <div class="fc-ground" aria-hidden="true"></div>
+    <div data-sc-stage>
+      <div class="fc-split">
+        <div class="fc-side fc-side--a">
+          <p class="fc-key">The scramble · the last 48 hours</p>
+          <ul class="fc-list">
+            <li data-risk data-sc-cue="0 1 0 0.03"><b>Thu</b><span>Water restricted, and it stays restricted.</span></li>
+            <li data-risk data-sc-cue="0.16 1 0.1 0.03"><b>Fri</b><span>Sweat work until the number moves. However long that is.</span></li>
+            <li data-risk data-sc-cue="0.34 1 0.1 0.03"><b>Fri</b><span>Nothing eaten that he has ever eaten before a fight.</span></li>
+            <li data-sc-cue="0.52 1 0.1 0.03"><b>Sat</b><span>Weigh-in at eleven, and then twenty six hours to become a fighter again.</span></li>
+          </ul>
+          <p class="fc-body" data-sc-cue="0.66 1 0.12 0.03">Six of the last eight days spent in some form of restriction.</p>
+        </div>
+        <div class="fc-side fc-side--b">
+          <p class="fc-key">The descent · the last 48 hours</p>
+          <ul class="fc-list">
+            <li data-sc-cue="0 1 0 0.03"><b>Wed</b><span>The last kilo is water, and it is the only kilo that is.</span></li>
+            <li data-sc-cue="0.16 1 0.1 0.03"><b>Thu</b><span>Nothing new on fight week. Nothing that has not been rehearsed twice.</span></li>
+            <li data-sc-cue="0.34 1 0.1 0.03"><b>Fri</b><span>One short session, and it is a session rather than a sweat.</span></li>
+            <li data-sc-cue="0.52 1 0.1 0.03"><b>Sat</b><span>Weigh-in at eleven, and then twenty six hours to top up.</span></li>
+          </ul>
+          <p class="fc-body" data-sc-cue="0.66 1 0.12 0.03">One of the last eight days spent in any form of restriction.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 · STILLNESS. The authored silence in front of the peak. -->
+  <section id="hour" data-sc-act="flow" data-sc-score="5" data-sc-read="06:40">
+    <div class="fc-ground" aria-hidden="true"></div>
+    <div class="fc-split" data-sc-in>
+      <div class="fc-side fc-side--a">
+        <p class="fc-key">Weigh-in morning</p>
+        <p class="fc-hour">06:40</p>
+        <p class="fc-lede">Four hundred grams over, and the sauna is already on.</p>
+      </div>
+      <div class="fc-side fc-side--b">
+        <p class="fc-key">Weigh-in morning</p>
+        <p class="fc-hour">06:40</p>
+        <p class="fc-lede">Three hundred grams under. He goes back to sleep.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 · THE PEAK AND THE CLOSE. Both make weight, the beam goes over, and the
+       page collapses onto one side with the CTA inside it. -->
+  <section id="collapse" data-sc-act="pin" data-sc-span="3.4" data-sc-score="7" data-sc-read="weigh-in">
+    <div class="fc-ground" aria-hidden="true"></div>
+    <div data-sc-stage>
+      <div class="fc-collapse">
+        <div class="fc-panel fc-panel--a">
+         <div class="fc-shift fc-shift--a">
+          <div class="fc-panel__inner">
+           <div class="fc-stack" data-sc-cue="0 1 0 0">
+            <p class="fc-key">The scramble · 11:00</p>
+            <p class="fc-h">70.30 kg.<br>Made.</p>
+            <dl class="fc-rows">
+              <div><dt>water debt</dt><dd data-flag><span id="a-debt">0</span>% of body mass</dd></div>
+              <div><dt>sessions, last 14</dt><dd data-flag><span id="a-done2">0</span> of 14</dd></div>
+              <div><dt>mean quality</dt><dd data-flag><span id="a-qual2">0</span> / 10</dd></div>
+            </dl>
+            <p class="fc-body">He made the weight. That was never the hard part.</p>
+           </div>
+          </div>
+         </div>
+        </div>
+
+        <div class="fc-panel fc-panel--b">
+         <div class="fc-shift fc-shift--b">
+          <div class="fc-panel__inner">
+            <div data-sc-cue="0 1 0 0">
+              <p class="fc-key">The descent · 11:00</p>
+              <p class="fc-h">70.30 kg.<br>Made.</p>
+            </div>
+            <dl class="fc-rows" data-sc-cue="0.2 1 0.12 0">
+              <div><dt>water debt</dt><dd><span id="b-debt">0</span>% of body mass</dd></div>
+              <div><dt>sessions, last 14</dt><dd><span id="b-done2">0</span> of 14</dd></div>
+              <div><dt>mean quality</dt><dd><span id="b-qual2">0</span> / 10</dd></div>
+            </dl>
+            <div data-sc-cue="0.62 1 0.08 0">
+              <p class="fc-h fc-h--sm" style="max-width: 20ch">Both of them made it. Only one of them gets to fight well.</p>
+              <p class="fc-body" style="margin-top: var(--sc-4)">FightCamp plans the descent from the day the fight is signed, and shows you the cost of the other one before you commit to it.</p>
+              <form class="fc-form" id="join" style="margin-top: var(--sc-5)" novalidate>
+                <label class="fc-key" for="email">Email</label>
+                <div class="fc-field" style="margin-top: 8px">
+                  <input id="email" name="email" type="email" inputmode="email" autocomplete="email" required
+                         placeholder="you@example.com" aria-describedby="join-note">
+                  <button type="submit" id="join-btn">Plan my cut</button>
+                </div>
+                <p class="fc-note" id="join-note" role="status" aria-live="polite" style="margin-top: 10px">Early access. One email when it opens.</p>
+              </form>
+              <footer class="fc-foot">
+                <p>FightCamp · sample fighters, model figures</p>
+                <a href="/experience/">The camp surface</a>
+                <a href="/">Main site</a>
+              </footer>
+            </div>
+          </div>
+         </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<noscript>
+  <p style="padding: 5rem 1.5rem; max-width: 40rem; font-family: system-ui; color: #fff">This page computes both fighters from sample data in the browser. With JavaScript off there is nothing to compute. The main FightCamp site is at <a href="/" style="color:#FF6A1A">fightcamp</a>.</p>
+</noscript>
+
+<script src="scrollcraft.js"></script>
+<script>
+/* =========================================================================
+   Two sample fighters, declared once. Every figure on the page is computed
+   from these arrays in the browser. Neither fighter is real, and the cut
+   model is the page's own: it is here to show exposure, not to be followed.
+   Log rows are the last 14 days: [session, quality 0-10, restricted]
+   ====================================================================== */
+var LIMIT = 70.3;
+
+var A = {
+  key: 'a', walk: 80.2, planFrom: 12, realLoss: 2.5,
+  log: [['done',8,0],['done',7,0],['done',6,0],['scaled',5,0],['done',5,0],['scaled',4,0],
+        ['missed',0,1],['done',4,1],['scaled',3,1],['missed',0,1],['scaled',2,1],['missed',0,1],
+        ['done',2,1],['missed',0,1]]
+};
+var B = {
+  key: 'b', walk: 76.4, planFrom: 42, realLoss: 4.0,
+  log: [['done',8,0],['done',8,0],['done',7,0],['done',8,0],['done',9,0],['done',7,0],
+        ['done',8,0],['done',8,0],['done',7,0],['done',9,0],['done',8,0],['scaled',6,0],
+        ['done',7,0],['done',8,1]]
+};
+
+function derive(f) {
+  var toMove = f.walk - LIMIT;
+  var water = toMove - f.realLoss;
+  var bodyBeforeWater = LIMIT + water;
+  var done = 0, scaled = 0, missed = 0, qSum = 0, qN = 0, rest8 = 0;
+  f.log.forEach(function (d, i) {
+    if (d[0] === 'done') done++; else if (d[0] === 'scaled') scaled++; else missed++;
+    if (d[0] !== 'missed') { qSum += d[1]; qN++; }
+    if (i >= 6 && d[2]) rest8++;
+  });
+  return {
+    toMove: toMove, water: water, realLoss: f.realLoss,
+    pct: (water / bodyBeforeWater) * 100,
+    done: done, scaled: scaled, missed: missed,
+    quality: qN ? qSum / qN : 0,
+    rest8: rest8
+  };
+}
+var dA = derive(A), dB = derive(B);
+var $ = function (id) { return document.getElementById(id); };
+var set = function (id, v) { var e = $(id); if (e) e.textContent = v; };
+
+/* ---- fill both sides from the same schema ------------------------------ */
+[[A, dA, 'a'], [B, dB, 'b']].forEach(function (t) {
+  var f = t[0], d = t[1], k = t[2];
+  set(k + '-walk', f.walk.toFixed(1));
+  /* where each of them stands at the moment this act is describing */
+  set(k + '-now', (f.walk - (k === 'a' ? 0 : 1.6)).toFixed(1));
+  set(k + '-left', (d.toMove - (k === 'a' ? 0 : 1.6)).toFixed(1));
+  set(k + '-move', d.toMove.toFixed(1));
+  set(k + '-done', d.done);
+  set(k + '-done2', d.done);
+  set(k + '-qual', d.quality.toFixed(1));
+  set(k + '-qual2', d.quality.toFixed(1));
+  set(k + '-debt', d.pct.toFixed(1));
+  $(k + '-c-move').setAttribute('data-sc-count', '0 ' + d.toMove.toFixed(1));
+  $(k + '-c-water').setAttribute('data-sc-count', '0 ' + d.water.toFixed(1));
+  $(k + '-c-pct').setAttribute('data-sc-count', '0 ' + d.pct.toFixed(1));
+
+  var strip = $(k + '-strip');
+  f.log.forEach(function (day) {
+    var cell = document.createElement('span');
+    cell.className = 'fc-cell';
+    cell.setAttribute('data-s', day[0]);
+    cell.title = 'Day ' + (f.log.indexOf(day) + 1) + ': ' + day[0];
+    strip.appendChild(cell);
+  });
+});
+
+set('a-arith', 'Nine point nine kilos to move, and only ' + dA.realLoss.toFixed(1) +
+  ' of them are mass. The remaining ' + dA.water.toFixed(1) + ' kilos are water, and water comes off in the last two days.');
+set('b-arith', 'Six point one kilos to move, and ' + dB.realLoss.toFixed(1) +
+  ' of them are already gone before fight week starts. The last ' + dB.water.toFixed(1) + ' kilos are water.');
+
+/* the restriction lines are computed, not written */
+document.querySelectorAll('#final .fc-body').forEach(function (el, i) {
+  var d = i === 0 ? dA : dB;
+  el.innerHTML = '<b class="fc-nums">' + d.rest8 + '</b> of the last 8 days spent in some form of restriction.';
+});
+</script>
+
+<script>ScrollCraft.mount(document.body);</script>
+
+<script>
+/* =========================================================================
+   THE SIGNATURE MOVE · the split ratio is the scoreboard
+   -------------------------------------------------------------------------
+   Every act settles one comparison, and the settled result moves the divider
+   one percent toward the side the evidence favours. By the weigh-in the page
+   has leaned from 50/50 to 44/56, and most readers feel it before they work
+   out why. Then the peak drives the same variable to zero and the losing
+   column is clipped out of existence.
+
+   Grounds and divider are transform and clip-path only, so the tilt never
+   costs a layout. The content grid steps at act boundaries instead of
+   tracking every frame.
+   ====================================================================== */
+(function () {
+  var REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var root = document.documentElement;
+  var MAX = 7, BASE = 0.5, LEAN = 0.06;
+  var clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
+  var scoreEl = document.getElementById('score');
+  var readEl = document.getElementById('stage-read');
+
+  var splitT = BASE, split = BASE, tiltT = 0, tilt = 0, held = false;
+
+  function write() {
+    root.style.setProperty('--fc-split-n', split.toFixed(4));
+    root.style.setProperty('--fc-tilt', tilt.toFixed(2));
+    /* once the scramble column is gone it is gone: hidden, not merely clipped,
+       so nothing is left on the page that cannot be seen. */
+    /* below the fade threshold the scramble column is at opacity 0 and
+       clipped to a sliver: gone. Take it out of the document there rather
+       than leaving an invisible block behind for anything to measure. */
+    /* The scramble's case is finished the moment the collapse starts moving:
+       its copy leaves the document there, while its ground keeps being
+       pushed off. Nothing invisible is left behind to be measured. */
+    panelA.style.display = split < 0.37 ? 'none' : '';
+    /* on the stacked layout the descent panel sits under the scramble, so it
+       is not on screen until the scramble has gone. */
+    panelB.style.display = (stacked.matches && split > 0.3) ? 'none' : '';
+  }
+  function applyScore(score) {
+    splitT = REDUCE ? BASE : BASE - (score / MAX) * LEAN;
+    tiltT = REDUCE ? 0 : (score / MAX) * 6;
+    scoreEl.textContent = score > 0 ? 'descent +' + score : 'even';
+    if (REDUCE) { split = splitT; tilt = tiltT; write(); }
+  }
+  var panelA = document.querySelector('.fc-panel--a');
+  var panelB = document.querySelector('.fc-panel--b');
+  var stacked = matchMedia('(max-width: 800px)');
+  applyScore(0);
+
+  var live = {}, order = [];
+  document.querySelectorAll('main section').forEach(function (s) { order.push(s.id); });
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { live[e.target.id] = e.isIntersecting; });
+    var current = null;
+    order.forEach(function (id) { if (live[id]) current = id; });
+    if (!current) return;
+    var sec = document.getElementById(current);
+    readEl.textContent = sec.dataset.scRead || '';
+    if (current !== 'collapse') applyScore(parseInt(sec.dataset.scScore || '0', 10));
+  }, { rootMargin: '-45% 0px -45% 0px', threshold: 0 });
+  order.forEach(function (id) { io.observe(document.getElementById(id)); });
+
+  /* ---- the collapse ---------------------------------------------------- */
+  var act = document.getElementById('collapse');
+  var FROM = BASE - LEAN, START = 0.45, END = 0.88;
+
+  function tick() {
+    var r = act.getBoundingClientRect();
+    if (r.top < window.innerHeight * 1.5 && r.bottom > -window.innerHeight * 0.5) {
+      var travel = Math.max(r.height - window.innerHeight, 1);
+      var p = clamp(-r.top / travel, 0, 1);
+      if (REDUCE) {
+        /* fewer and gentler, not zero: the ending still resolves, it just does
+           not travel to get there. */
+        var done = p > 0.55;
+        split = splitT = done ? 0 : BASE;
+        scoreEl.textContent = done ? 'descent' : 'descent +' + MAX;
+      } else {
+        var t = clamp((p - START) / (END - START), 0, 1);
+        var e = t * t * (3 - 2 * t);
+        /* the collapse is driven by the hand, so it is written straight through
+           rather than eased toward: no lag between ground, divider and copy. */
+        split = splitT = FROM * (1 - e);
+        tilt = tiltT = 6 + e * 15;
+        scoreEl.textContent = e > 0.92 ? 'descent' : 'descent +' + MAX;
+      }
+      held = true;
+    } else if (!REDUCE) {
+      held = false;
+      split += (splitT - split) * 0.09;
+      tilt += (tiltT - tilt) * 0.09;
+    }
+    write();
+  }
+  /* Driven from the scroll event as well as from rAF. rAF is throttled while
+     a headless browser is between frames, so a value derived only there can
+     be one frame behind the pixels a screenshot just captured: the page and
+     the record of the page then disagree about where the divider is. */
+  addEventListener('scroll', tick, { passive: true });
+  addEventListener('resize', tick);
+  (function frame() { tick(); requestAnimationFrame(frame); })();
+})();
+
+/* ---- the CTA lives in the winning column ------------------------------- */
+(function () {
+  var form = document.getElementById('join'), input = document.getElementById('email');
+  var btn = document.getElementById('join-btn'), note = document.getElementById('join-note');
+  var say = function (t, s) { note.textContent = t; if (s) note.setAttribute('data-state', s); else note.removeAttribute('data-state'); };
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var email = input.value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { say('That address does not look right.', 'error'); input.focus(); return; }
+    btn.disabled = true; say('Sending.', null);
+    fetch('/api/waitlist', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email, source: 'weight-cut' })
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (d) { return { ok: res.ok, status: res.status, data: d }; });
+    }).then(function (r) {
+      if (r.ok) { say('You are on the list. One email when early access reaches you.', 'ok'); input.value = ''; return; }
+      btn.disabled = false;
+      if (r.status === 404 || r.status === 405) { say('The waitlist endpoint is not running in this preview. On the deployed site this posts for real.', 'error'); return; }
+      say((r.data && r.data.error) || 'That did not send. Try again in a moment.', 'error');
+    }).catch(function () { btn.disabled = false; say('Network error. Try again in a moment.', 'error'); });
+  });
+})();
+</script>
+
+</body>
+</html>

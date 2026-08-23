@@ -43,6 +43,7 @@ components/
 public/
   favicon.svg
   experience/         # the scroll-driven camp surface, served at /experience/
+  weight-cut/         # the weight cut page, served at /weight-cut/
 ```
 
 ## Customizing
@@ -82,3 +83,33 @@ grammar, the score, the fingerprint registry and the verification evidence live 
 # work on it without the Next dev server
 node .claude/skills/scrollcraft/scripts/serve.mjs --root public/experience --port 4500
 ```
+
+## The weight cut page at `/weight-cut/`
+
+The second scrollcraft build, and deliberately nothing like the first. Two
+lightweights, the same limit and the same date: one plans the cut from the day
+the fight is signed, the other starts on Wednesday. Both columns are live for the
+whole page and the argument is settled by the format itself.
+
+- **The divider is the chrome.** No nav bar. The rule down the middle carries
+  both side labels, a balance beam, the running score, the stage readout and the
+  standing safety line.
+- **The split ratio is a scoreboard.** Every act settles one comparison computed
+  from the sample data, and the settled result moves the divider a percent toward
+  the side the evidence favours. By the weigh-in the page has leaned from 50/50
+  to 44/56, and most readers feel it before they work out why.
+- **The peak is the collapse.** Both fighters make weight. The divider then goes
+  over, the losing column is pushed off the edge, and the winning column takes
+  the screen with the CTA inside it.
+
+**It plans and exposes the risk of a cut. It does not publish a cutting
+protocol** — no doses, no durations, no schedules. Every physiological figure is
+the page's own model over declared sample fighters, labelled as such on the page,
+and the divider carries a standing line saying a real cut is planned with a coach
+and a physician.
+
+```bash
+node .claude/skills/scrollcraft/scripts/serve.mjs --root public/weight-cut --port 4510
+```
+
+Brief, score, fingerprint row and verification evidence: `scrollcraft/builds/the-collapse/`.
