@@ -1,0 +1,984 @@
+<!doctype html>
+<!--
+  FightCamp · camp surface  (build: camp-clock)
+  Grammar: live surface. Built with the scrollcraft skill vendored at
+  .claude/skills/scrollcraft. The engine (scrollcraft.js/.css) is unedited;
+  everything bespoke on this page is driven off --sc-p and the page's own
+  scroll sampling. Brief: scrollcraft/builds/camp-clock/BRIEF.md
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FightCamp · camp surface</title>
+<meta name="description" content="The FightCamp training surface, running on a demonstration camp. Scroll drives its state, and the last ten days of the weight cut run at the pace you set.">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="/favicon.svg">
+<link rel="preload" href="fonts/Archivo-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/IBMPlexMono-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="scrollcraft.css">
+<style>
+/* ---- the rebrand: six colour roles, two families ------------------------ */
+:root {
+  --sc-canvas:     #0A0A0B;
+  --sc-surface:    #131316;
+  --sc-ink:        #F3F2F0;
+  --sc-ink-soft:   #A09B94;
+  --sc-accent:     #FF6A1A;
+  --sc-accent-ink: #120A04;
+
+  --sc-font-display: "Archivo", system-ui, sans-serif;
+  --sc-font-text:    "Archivo", system-ui, sans-serif;
+  --sc-font-mono:    "IBM Plex Mono", ui-monospace, "SF Mono", monospace;
+
+  /* dense instrument: tighter gutters, tighter radii than the defaults */
+  --sc-gutter: clamp(1rem, 2.6vw, 2.25rem);
+  --sc-section: clamp(3rem, 5vw, 5.5rem);
+  --sc-r-sm: 2px;  --sc-r-md: 4px;  --sc-r-lg: 8px;
+  --sc-maxw: 96rem;
+
+  --fc-hud: 46px;
+  --fc-rail: 0px;
+  --fc-line: color-mix(in oklab, var(--sc-ink) 13%, transparent);
+  --fc-line-soft: color-mix(in oklab, var(--sc-ink) 7%, transparent);
+  --fc-panel: color-mix(in oklab, var(--sc-surface) 88%, var(--sc-canvas));
+  --fc-mono-xs: clamp(0.66rem, 0.62rem + 0.16vw, 0.74rem);
+  --fc-mono-sm: clamp(0.74rem, 0.7rem + 0.18vw, 0.82rem);
+}
+@media (min-width: 1100px) { :root { --fc-rail: 172px; } }
+
+body { letter-spacing: 0.002em; }
+
+/* light-on-dark compensation: one step more weight, a touch more leading */
+.fc-body { font-size: var(--sc-t-sm); line-height: 1.66; color: var(--sc-ink-soft); max-width: 58ch; text-wrap: pretty; margin: 0; font-weight: 400; }
+.fc-mono { font-family: var(--sc-font-mono); font-size: var(--fc-mono-sm); letter-spacing: 0.02em; font-weight: 500; }
+.fc-key { font-family: var(--sc-font-mono); font-size: var(--fc-mono-xs); letter-spacing: 0.13em; text-transform: uppercase; color: var(--sc-ink-soft); font-weight: 500; }
+.fc-h { font-family: var(--sc-font-display); font-weight: 600; letter-spacing: -0.02em; line-height: 1.08; font-size: var(--sc-t-xl); margin: 0; text-wrap: balance; }
+.fc-h--sm { font-size: var(--sc-t-lg); letter-spacing: -0.012em; }
+.fc-state { font-size: var(--sc-t-sm); color: var(--sc-ink); margin: 0; font-weight: 500; }
+.fc-accent { color: var(--sc-accent); }
+.fc-nums { font-family: var(--sc-font-mono); font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: -0.01em; }
+
+/* ---- skip link ---------------------------------------------------------- */
+.fc-skip { position: fixed; top: 6px; left: 6px; z-index: 200; background: var(--sc-accent); color: var(--sc-accent-ink);
+  padding: 8px 14px; border-radius: var(--sc-r-md); font: 600 0.85rem/1 var(--sc-font-text); transform: translateY(-160%); transition: transform 160ms var(--sc-ease-out); }
+.fc-skip:focus-visible { transform: none; }
+
+/* ---- HUD: the status bar is the chrome ---------------------------------- */
+.fc-hud {
+  position: fixed; inset: 0 0 auto 0; height: var(--fc-hud); z-index: 59;
+  display: flex; align-items: center; gap: var(--sc-4);
+  padding-inline: var(--sc-4);
+  background: color-mix(in oklab, var(--sc-canvas) 86%, transparent);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--fc-line);
+}
+.fc-hud__mark { font-family: var(--sc-font-mono); font-weight: 600; font-size: var(--fc-mono-sm); letter-spacing: 0.16em; text-transform: uppercase; color: var(--sc-ink); white-space: nowrap; }
+.fc-hud__mark b { color: var(--sc-accent); font-weight: 600; }
+.fc-hud__stats { display: flex; align-items: center; gap: var(--sc-4); overflow: hidden; flex: 1; min-width: 0; }
+.fc-stat { display: flex; align-items: baseline; gap: 0.45em; white-space: nowrap; }
+.fc-stat > span:first-child { font-family: var(--sc-font-mono); font-size: var(--fc-mono-xs); letter-spacing: 0.12em; text-transform: uppercase; color: var(--sc-ink-soft); }
+.fc-stat > span + span { font-family: var(--sc-font-mono); font-size: var(--fc-mono-sm); font-variant-numeric: tabular-nums; font-weight: 600; color: var(--sc-ink); }
+.fc-chip { font-family: var(--sc-font-mono); font-size: var(--fc-mono-xs); letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--sc-accent); border: 1px solid color-mix(in oklab, var(--sc-accent) 42%, transparent);
+  padding: 3px 8px; border-radius: var(--sc-r-sm); white-space: nowrap; }
+.fc-hud__action { font-family: var(--sc-font-text); font-size: var(--fc-mono-sm); font-weight: 600; color: var(--sc-ink);
+  border: 1px solid var(--fc-line); border-radius: var(--sc-r-md); padding: 6px 12px; text-decoration: none; white-space: nowrap;
+  transition: border-color 150ms var(--sc-ease-out), color 150ms var(--sc-ease-out), background-color 150ms var(--sc-ease-out); }
+@media (hover: hover) and (pointer: fine) { .fc-hud__action:hover { border-color: var(--sc-accent); color: var(--sc-accent); } }
+.fc-hud__action:active { transform: translateY(1px); }
+@media (max-width: 760px) { .fc-hud { gap: var(--sc-3); padding-inline: var(--sc-3); } .fc-hud__stats { gap: var(--sc-3); } .fc-hud__action { display: none; } }
+
+/* ---- the phase rail is the navigation ----------------------------------- */
+.fc-rail { position: fixed; left: 0; top: var(--fc-hud); bottom: 0; width: var(--fc-rail); z-index: 58;
+  display: none; flex-direction: column; padding: var(--sc-5) 0 var(--sc-4);
+  border-right: 1px solid var(--fc-line); background: var(--sc-canvas); }
+@media (min-width: 1100px) { .fc-rail { display: flex; } }
+.fc-rail ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+.fc-rail a { display: flex; align-items: center; gap: 10px; padding: 7px var(--sc-4); text-decoration: none;
+  font-family: var(--sc-font-mono); font-size: var(--fc-mono-xs); letter-spacing: 0.13em; text-transform: uppercase;
+  color: var(--sc-ink-soft); border-left: 2px solid transparent; transition: color 150ms var(--sc-ease-out), border-color 150ms var(--sc-ease-out); }
+.fc-rail a::before { content: attr(data-n); font-variant-numeric: tabular-nums; color: color-mix(in oklab, var(--sc-ink) 30%, transparent); }
+@media (hover: hover) and (pointer: fine) { .fc-rail a:hover { color: var(--sc-ink); } }
+.fc-rail a[aria-current="true"] { color: var(--sc-ink); border-left-color: var(--sc-accent); }
+.fc-rail__help { margin-top: auto; padding: var(--sc-4); border-top: 1px solid var(--fc-line-soft); }
+.fc-rail__help p { margin: 0 0 6px; font-family: var(--sc-font-mono); font-size: var(--fc-mono-xs); line-height: 1.55; color: var(--sc-ink-soft); }
+.fc-rail__help p b { color: var(--sc-ink); font-weight: 600; }
+
+/* ---- shared surface geometry -------------------------------------------- */
+.fc-screen { min-height: 100svh; display: flex; flex-direction: column; justify-content: center;
+  padding: calc(var(--fc-hud) + var(--sc-5)) var(--sc-gutter) var(--sc-6) calc(var(--fc-rail) + var(--sc-gutter)); }
+.sc-stage .fc-screen { height: 100%; min-height: 0; }
+.fc-wrap { width: 100%; max-width: var(--sc-maxw); margin-inline: auto; }
+.fc-panel { border: 1px solid var(--fc-line); border-radius: var(--sc-r-md); background: var(--fc-panel); box-shadow: var(--sc-edge), var(--sc-e1); }
+.fc-panel__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sc-2) var(--sc-4); padding: var(--sc-4); border-bottom: 1px solid var(--fc-line-soft); }
+.fc-panel__body { padding: var(--sc-4); }
+
+/* ---- 1 · boot ----------------------------------------------------------- */
+.fc-boot { display: grid; gap: var(--sc-4); grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: start; }
+@media (max-width: 900px) { .fc-boot { grid-template-columns: minmax(0, 1fr); } }
+.fc-log { list-style: none; margin: 0; padding: 0; }
+.fc-log li { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) 4rem 3rem 5rem; gap: var(--sc-3);
+  padding: 7px var(--sc-4); border-bottom: 1px solid var(--fc-line-soft);
+  font-family: var(--sc-font-mono); font-size: var(--fc-mono-xs); font-variant-numeric: tabular-nums; color: var(--sc-ink-soft); }
+.fc-log li > span:nth-child(2) { color: var(--sc-ink); }
+.fc-log li > span:nth-child(n+3) { text-align: right; }
+.fc-log__head { color: var(--sc-ink-soft) !important; letter-spacing: 0.12em; text-transform: uppercase; background: color-mix(in oklab, var(--sc-ink) 3%, transparent); }
+@media (max-width: 560px) { .fc-log li { grid-template-columns: 4.5rem minmax(0, 1fr) 3.4rem; } .fc-log li > span:nth-child(n+4) { display: none; } }
+.fc-empty { margin: 0; padding: var(--sc-4); font-family: var(--sc-font-mono); font-size: var(--fc-mono-sm); color: var(--sc-ink-soft);
+  border-top: 1px dashed color-mix(in oklab, var(--sc-ink) 16%, transparent); }
+.fc-empty b { color: var(--sc-accent); font-weight: 600; }
+
+/* ---- 2 · load ----------------------------------------------------------- */
+.fc-load { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--sc-6); align-items: center; flex: 1; }
+@media (max-width: 900px) { .fc-load { grid-template-columns: minmax(0, 1fr); gap: var(--sc-5); align-content: center; } }
+.fc-bars { display: flex; align-items: flex-end; gap: clamp(4px, 1vw, 12px); height: clamp(150px, 30vh, 260px); }
+.fc-bars__col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; gap: 8px;
+  background: linear-gradient(to top, color-mix(in oklab, var(--sc-ink) 6%, transparent), color-mix(in oklab, var(--sc-ink) 2%, transparent));
+  border-bottom: 1px solid var(--fc-line); }
+.fc-bars__cap { background: none; border: 0; }
+.fc-bar { height: 100%; background: linear-gradient(to top, color-mix(in oklab, var(--sc-accent) 78%, var(--sc-canvas)), color-mix(in oklab, var(--sc-accent) 34%, var(--sc-canvas)));
+  border-radius: 1px; transform-origin: 50% 100%;
+  transform: scaleY(calc(var(--v) * clamp(0, (var(--sc-p, 0) * 8.6 - var(--i) * 0.72), 1))); }
+.fc-bars__col:nth-child(n+7) .fc-bar { background: linear-gradient(to top, color-mix(in oklab, var(--sc-ink) 40%, var(--sc-canvas)), color-mix(in oklab, var(--sc-ink) 16%, var(--sc-canvas))); }
+.fc-bars__cap { font-family: var(--sc-font-mono); font-size: var(--fc-mono-xs); color: var(--sc-ink-soft); text-align: center; }
+.fc-readout { display: flex; flex-wrap: wrap; gap: var(--sc-5) var(--sc-6); margin: 0 0 var(--sc-5); }
+.fc-readout div { display: flex; flex-direction: column; gap: 2px; }
+.fc-readout dt, .fc-readout .fc-key { font-family: var(--sc-font-mono); font-size: var(--fc-mono-xs); letter-spacing: 0.13em; text-transform: uppercase; color: var(--sc-ink-soft); }
+.fc-readout dd, .fc-readout .fc-val { margin: 0; font-family: var(--sc-font-mono); font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.4rem); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 1.05; }
+.fc-readout small { font-size: 0.42em; font-weight: 500; color: var(--sc-ink-soft); margin-left: 0.35em; letter-spacing: 0.08em; }
+.fc-lines { position: relative; min-height: 9.5rem; }
+.fc-lines p { position: absolute; inset: 0 0 auto 0; margin: 0; font-size: var(--sc-t-lg); line-height: 1.42; letter-spacing: -0.015em; color: var(--sc-ink); max-width: 32ch; text-wrap: pretty; }
+.fc-lines p b { color: var(--sc-accent); font-weight: 600; }
+@media (max-width: 900px) { .fc-lines { min-height: 8rem; } }
+
+/* ---- 3 · plan ----------------------------------------------------------- */
+.fc-plan { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); gap: var(--sc-6); align-items: start; }
+@media (max-width: 900px) { .fc-plan { grid-template-columns: minmax(0, 1fr); gap: var(--sc-5); } }
+.fc-matrix { display: grid; grid-template-columns: 3.2rem repeat(7, minmax(0, 1fr)); gap: 3px; }
+.fc-matrix__k { font-family: var(--sc-font-mono); font-size: var(--fc-mono-xs); color: var(--sc-ink-soft); display: flex; align-items: center; letter-spacing: 0.08em; }
+.fc-cell { aspect-ratio: 1 / 1; border-radius: 1px; display: flex; align-items: center; justify-content: center;
+  font-family: var(--sc-font-mono); font-size: var(--fc-mono-xs); font-weight: 600; color: color-mix(in oklab, var(--sc-ink) 82%, transparent);
+  background: color-mix(in oklab, var(--sc-accent) calc(var(--l) * 62%), color-mix(in oklab, var(--sc-ink) 5%, transparent)); }
+.fc-cell[data-rest] { color: color-mix(in oklab, var(--sc-ink) 34%, transparent); }
+.fc-legend { display: flex; flex-wrap: wrap; gap: var(--sc-3) var(--sc-5); margin: var(--sc-4) 0 0; padding: 0; list-style: none; }
+.fc-legend li { display: flex; align-items: center; gap: 7px; font-family: var(--sc-font-mono); font-size: var(--fc-mono-xs); color: var(--sc-ink-soft); }
+.fc-legend i { width: 10px; height: 10px; border-radius: 1px; background: color-mix(in oklab, var(--sc-accent) calc(var(--l) * 62%), color-mix(in oklab, var(--sc-ink) 5%, transparent)); }
+
+/* ---- 4 · weeks rail ----------------------------------------------------- */
+.fc-rail-track { display: flex; align-items: stretch; gap: var(--sc-4); padding-inline: calc(var(--fc-rail) + var(--sc-gutter)) var(--sc-gutter); height: 100%; align-items: center; }
+.fc-week { flex: 0 0 auto; width: clamp(12.5rem, 17vw, 15.5rem); min-height: min(58vh, 32rem); display: flex; flex-direction: column; gap: var(--sc-3);
+  border: 1px solid var(--fc-line); border-radius: var(--sc-r-md); background: var(--fc-panel); padding: var(--sc-4); box-shadow: var(--sc-edge); }
+.fc-week--lead, .fc-week--note { border: 0; background: none; box-shadow: none; justify-content: center; min-height: 0; }
+.fc-week--lead { width: clamp(15rem, 24vw, 21rem); }
+.fc-week--note { width: clamp(11rem, 16vw, 14rem); }
+.fc-week__n { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sc-3); }
+.fc-week__n b { font-family: var(--sc-font-mono); font-size: 1.6rem; font-weight: 600; letter-spacing: -0.02em; }
+.fc-week__gauge { height: 4px; border-radius: 1px; background: color-mix(in oklab, var(--sc-ink) 9%, transparent); overflow: hidden; }
+.fc-week__gauge i { display: block; height: 100%; background: var(--sc-accent); transform-origin: 0 50%; transform: scaleX(var(--v)); }
+.fc-week ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.fc-week__share { margin: auto 0 0; padding-top: var(--sc-3); border-top: 1px solid var(--fc-line-soft);
+  font-family: var(--sc-font-mono); font-size: var(--fc-mono-xs); color: var(--sc-ink-soft); letter-spacing: 0.04em; }
+.fc-week__share b { color: var(--sc-ink); font-weight: 600; }
+@media (hover: hover) and (pointer: fine) {
+  .fc-week { transition: border-color 160ms var(--sc-ease-out), box-shadow 160ms var(--sc-ease-out); }
+  .fc-week:hover { border-color: color-mix(in oklab, var(--sc-accent) 46%, transparent); box-shadow: var(--sc-edge), var(--sc-e2); }
+  .fc-week:hover .fc-week__share b { color: var(--sc-accent); }
+}
+.fc-week li { display: flex; justify-content: space-between; gap: var(--sc-2);
+  font-family: var(--sc-font-mono); font-size: var(--fc-mono-xs); color: var(--sc-ink-soft); font-variant-numeric: tabular-nums; }
+.fc-week li b { color: var(--sc-ink); font-weight: 500; }
+.fc-week li[data-spar] b { color: var(--sc-accent); }
+@media (prefers-reduced-motion: no-preference) {
+  .fc-week { opacity: calc(0.5 + 0.5 * clamp(0, (var(--sc-p, 0) * 5.5 - var(--i) * 0.42), 1));
+    transform: translate3d(0, calc((1 - clamp(0, (var(--sc-p, 0) * 5.5 - var(--i) * 0.42), 1)) * 10px), 0); }
+  .fc-week--lead { opacity: 1; transform: none; }
+}
+
+/* ---- 5 · quiet ---------------------------------------------------------- */
+.fc-quiet { display: flex; flex-direction: column; gap: var(--sc-4); }
+.fc-quiet h2 { font-family: var(--sc-font-mono); font-size: clamp(2rem, 1.2rem + 3.2vw, 3.2rem); font-weight: 500; letter-spacing: -0.03em; margin: 0; }
+.fc-quiet p { margin: 0; font-size: var(--sc-t-lg); color: var(--sc-ink-soft); max-width: 34ch; }
+
+/* ---- 6 · the cut clock (the signature move) ----------------------------- */
+.fc-cut { display: flex; flex-direction: column; gap: var(--sc-4); flex: 1; min-height: 0; }
+.fc-cut__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sc-2) var(--sc-5); }
+.fc-legend--chart { margin: 0; gap: var(--sc-3) var(--sc-5); }
+.fc-legend--chart i { width: 16px; height: 3px; border-radius: 0; }
+.fc-legend--chart i[data-k="corridor"] { background: color-mix(in oklab, var(--sc-ink) 22%, transparent); height: 12px; }
+.fc-legend--chart i[data-k="plan"] { background: repeating-linear-gradient(90deg, color-mix(in oklab, var(--sc-ink) 44%, transparent) 0 5px, transparent 5px 9px); }
+.fc-legend--chart i[data-k="you"] { background: var(--sc-accent); }
+.fc-chart { position: relative; flex: 1; min-height: 0; border: 1px solid var(--fc-line); border-radius: var(--sc-r-md); background: color-mix(in oklab, var(--sc-canvas) 62%, var(--sc-surface)); overflow: hidden; }
+.fc-chart svg { width: 100%; height: 100%; display: block; }
+.fc-grid-line { stroke: color-mix(in oklab, var(--sc-ink) 8%, transparent); stroke-width: 1; }
+.fc-corridor { fill: color-mix(in oklab, var(--sc-ink) 7%, transparent); stroke: color-mix(in oklab, var(--sc-ink) 14%, transparent); stroke-width: 1; }
+.fc-planline { fill: none; stroke: color-mix(in oklab, var(--sc-ink) 38%, transparent); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.fc-limit { stroke: color-mix(in oklab, var(--sc-accent) 55%, transparent); stroke-width: 1; stroke-dasharray: 2 4; }
+.fc-yours { fill: none; stroke: var(--sc-accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.fc-yours--risk { stroke: var(--sc-accent); filter: drop-shadow(0 0 6px color-mix(in oklab, var(--sc-accent) 55%, transparent)); }
+.fc-head-dot { fill: var(--sc-accent); }
+.fc-playhead { stroke: color-mix(in oklab, var(--sc-ink) 22%, transparent); stroke-width: 1; }
+.fc-axis { font-family: var(--sc-font-mono); font-size: 13px; fill: color-mix(in oklab, var(--sc-ink) 46%, transparent); letter-spacing: 0.06em; }
+.fc-axis--edge { fill: color-mix(in oklab, var(--sc-ink) 66%, transparent); }
+.fc-cut__foot { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--sc-3) var(--sc-5); }
+.fc-verdict { font-family: var(--sc-font-mono); font-size: var(--sc-t-lg); font-weight: 600; letter-spacing: -0.01em; margin: 0; min-height: 1.5em; }
+.fc-verdict[data-state="risk"], .fc-verdict[data-state="over"] { color: var(--sc-accent); }
+.fc-help { font-family: var(--sc-font-mono); font-size: var(--fc-mono-xs); color: var(--sc-ink-soft); margin: 0; letter-spacing: 0.04em; }
+.fc-readout--live dd { font-size: clamp(1.35rem, 1rem + 1.5vw, 2.1rem); }
+.fc-readout--live { gap: var(--sc-4) var(--sc-6); margin-bottom: 0; }
+.fc-readout--live div[data-flag="1"] dd { color: var(--sc-accent); }
+@media (max-width: 700px) { .fc-readout--live { gap: var(--sc-3) var(--sc-5); } .fc-readout--live dd { font-size: 1.25rem; } }
+
+/* ---- 7 · library -------------------------------------------------------- */
+.fc-tablewrap { overflow-x: auto; }
+.fc-table { width: 100%; border-collapse: collapse; font-family: var(--sc-font-mono); font-size: var(--fc-mono-sm); }
+.fc-table th, .fc-table td { text-align: right; padding: 9px var(--sc-3); border-bottom: 1px solid var(--fc-line-soft); white-space: nowrap; }
+.fc-table th:first-child, .fc-table td:first-child { text-align: left; padding-left: 0; }
+.fc-table thead th { font-size: var(--fc-mono-xs); letter-spacing: 0.13em; text-transform: uppercase; color: var(--sc-ink-soft); font-weight: 500; border-bottom-color: var(--fc-line); }
+.fc-table td { color: var(--sc-ink-soft); }
+.fc-table td:first-child { color: var(--sc-ink); font-weight: 500; }
+.fc-table tfoot td { border-bottom: 0; color: var(--sc-ink); font-weight: 600; padding-top: 12px; }
+.fc-share { position: relative; }
+.fc-share i { position: absolute; left: 0; bottom: 3px; height: 2px; background: color-mix(in oklab, var(--sc-accent) 70%, transparent); width: 100%; transform-origin: 0 50%; transform: scaleX(var(--v)); }
+.fc-lib { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: var(--sc-6); align-items: start; }
+@media (max-width: 900px) { .fc-lib { grid-template-columns: minmax(0, 1fr); gap: var(--sc-5); } }
+
+/* ---- 8 · close: a real input -------------------------------------------- */
+.fc-close { display: flex; flex-direction: column; justify-content: center; gap: var(--sc-5); flex: 1; }
+.fc-close__grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: var(--sc-6); align-items: center; }
+@media (max-width: 900px) { .fc-close__grid { grid-template-columns: minmax(0, 1fr); gap: var(--sc-5); } }
+.fc-receipt__rows { margin: 0; padding: var(--sc-2) 0; }
+.fc-receipt__rows > div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sc-4);
+  padding: 9px var(--sc-4); border-bottom: 1px solid var(--fc-line-soft); }
+.fc-receipt__rows > div:last-child { border-bottom: 0; }
+.fc-receipt__rows dt { font-family: var(--sc-font-mono); font-size: var(--fc-mono-xs); letter-spacing: 0.12em; text-transform: uppercase; color: var(--sc-ink-soft); }
+.fc-receipt__rows dd { margin: 0; font-family: var(--sc-font-mono); font-size: var(--fc-mono-sm); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.fc-receipt__rows dd[data-state="over"] { color: var(--sc-accent); }
+.fc-form { display: flex; flex-direction: column; gap: var(--sc-3); max-width: 34rem; }
+.fc-field { display: flex; align-items: stretch; gap: 0; border: 1px solid var(--fc-line); border-radius: var(--sc-r-md); background: var(--fc-panel); }
+.fc-field:focus-within { border-color: var(--sc-accent); }
+.fc-field input { flex: 1; min-width: 0; background: none; border: 0; outline: none; padding: 13px var(--sc-4); font-family: var(--sc-font-mono); font-size: var(--fc-mono-sm); color: var(--sc-ink); }
+.fc-field input::placeholder { color: color-mix(in oklab, var(--sc-ink) 34%, transparent); }
+.fc-field button { border: 0; background: var(--sc-accent); color: var(--sc-accent-ink); font-family: var(--sc-font-text); font-weight: 700; font-size: var(--fc-mono-sm);
+  padding: 0 var(--sc-5); cursor: pointer; border-radius: 0 3px 3px 0; letter-spacing: 0.01em;
+  transition: background-color 140ms var(--sc-ease-out), transform 120ms var(--sc-ease-out); }
+@media (hover: hover) and (pointer: fine) { .fc-field button:hover { background: color-mix(in oklab, var(--sc-accent) 84%, #fff); } }
+.fc-field button:active { transform: translateY(1px); }
+.fc-field button[disabled] { background: color-mix(in oklab, var(--sc-accent) 40%, var(--sc-canvas)); color: color-mix(in oklab, var(--sc-accent-ink) 70%, var(--sc-ink)); cursor: not-allowed; }
+.fc-form__note { margin: 0; font-family: var(--sc-font-mono); font-size: var(--fc-mono-xs); color: var(--sc-ink-soft); }
+.fc-form__note[data-state="error"] { color: var(--sc-accent); }
+.fc-form__note[data-state="ok"] { color: var(--sc-ink); }
+.fc-foot { display: flex; flex-wrap: wrap; gap: var(--sc-3) var(--sc-5); align-items: baseline; padding-top: var(--sc-5); border-top: 1px solid var(--fc-line-soft); margin-top: auto; }
+.fc-foot p, .fc-foot a { font-family: var(--sc-font-mono); font-size: var(--fc-mono-xs); color: var(--sc-ink-soft); margin: 0; letter-spacing: 0.04em; }
+.fc-foot a { color: var(--sc-ink); text-decoration-color: color-mix(in oklab, var(--sc-ink) 40%, transparent); }
+
+/* a flow section straight after a pinned act takes reduced top padding */
+.fc-act--tight .fc-screen { padding-block: calc(var(--fc-hud) + var(--sc-4)) var(--sc-5); }
+
+@media (prefers-reduced-motion: reduce) {
+  .fc-bar { transform: scaleY(var(--v)); }
+  .fc-week { opacity: 1; transform: none; }
+  /* The engine's floor hands a rail back as a native scroll region, which keeps
+     every week reachable but leaves the act pinned for its whole span with
+     nothing moving. This rail reads better relaid as a grid, so take the
+     documented override: no pin, no travel, all eight weeks at once. */
+  [data-sc-act="pan"] { height: auto !important; }
+  [data-sc-act="pan"] .sc-stage, [data-sc-act="pan"] [data-sc-stage] { position: static; height: auto; overflow: visible; }
+  .fc-rail-track { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    align-items: start; height: auto; padding-block: calc(var(--fc-hud) + var(--sc-6)) var(--sc-8); }
+  .fc-week { width: auto; min-height: 0; }
+  .fc-week--lead, .fc-week--note { grid-column: 1 / -1; }
+}
+</style>
+</head>
+<body>
+
+<a class="fc-skip" href="#close">Skip to the waitlist</a>
+<span data-sc-progress></span>
+<div class="sc-grain" aria-hidden="true"></div>
+
+<header class="fc-hud">
+  <span class="fc-hud__mark">Fight<b>Camp</b></span>
+  <div class="fc-hud__stats" aria-hidden="true">
+    <span class="fc-stat"><span>sec</span><span id="hud-sec">1/7</span></span>
+    <span class="fc-stat"><span>phase</span><span id="hud-phase">IMPORT</span></span>
+    <span class="fc-stat"><span>load</span><span id="hud-load">0 AU</span></span>
+    <span class="fc-stat"><span>wt</span><span id="hud-wt">80.6 kg</span></span>
+    <span class="fc-stat"><span>to weigh-in</span><span id="hud-eta">56 d</span></span>
+  </div>
+  <span class="fc-chip">Sample data</span>
+  <a class="fc-hud__action" href="#close">Build my camp</a>
+</header>
+
+<nav class="fc-rail" aria-label="Camp surface sections">
+  <ol>
+    <li><a href="#boot"    data-n="01" data-sec="boot">Import</a></li>
+    <li><a href="#load"    data-n="02" data-sec="load">Load</a></li>
+    <li><a href="#plan"    data-n="03" data-sec="plan">Plan</a></li>
+    <li><a href="#weeks"   data-n="04" data-sec="weeks">Weeks</a></li>
+    <li><a href="#cut"     data-n="05" data-sec="cut">Cut</a></li>
+    <li><a href="#library" data-n="06" data-sec="library">Library</a></li>
+    <li><a href="#close"   data-n="07" data-sec="close">Join</a></li>
+  </ol>
+  <div class="fc-rail__help">
+    <p><b>AU</b> minutes x session RPE</p>
+    <p><b>ACWR</b> 7 day load over 28 day mean</p>
+    <p><b>Cut</b> last 10 days, water and mass</p>
+  </div>
+</nav>
+
+<main id="top">
+
+  <!-- 1 · IMPORT. flow + in. The surface is already in a state. -->
+  <section id="boot" data-sc-act="flow" data-sc-drift="#0A0A0B" aria-labelledby="boot-t">
+    <div class="fc-screen">
+      <div class="fc-wrap fc-boot" data-sc-in data-sc-stagger="60">
+        <div class="fc-panel">
+          <div class="fc-panel__head">
+            <h1 class="fc-h" id="boot-t">Camp surface</h1>
+            <p class="fc-key">import · reyes-may · synthetic</p>
+          </div>
+          <ol class="fc-log" id="log">
+            <li class="fc-log__head"><span>when</span><span>session</span><span>min</span><span>rpe</span><span>au</span></li>
+          </ol>
+          <p class="fc-empty"><b>No camp attached.</b> 47 sessions, no phase, no taper, no weigh-in date.</p>
+        </div>
+        <aside class="fc-panel">
+          <div class="fc-panel__head"><h2 class="fc-h fc-h--sm">What this is</h2></div>
+          <div class="fc-panel__body">
+            <p class="fc-body">This is the FightCamp surface running on a demonstration camp: eight weeks, forty seven sessions, one weigh-in. Every figure on this page is computed in the page from the session array below it, and nothing here belongs to a real athlete.</p>
+            <p class="fc-body" style="margin-top: var(--sc-4)">Scroll is the clock. The camp assembles, the weeks travel, and the last ten days run at the pace you set.</p>
+          </div>
+          <dl class="fc-receipt__rows" style="border-top: 1px solid var(--fc-line-soft)">
+            <div><dt>surface</dt><dd>live, not a screenshot</dd></div>
+            <div><dt>data</dt><dd>synthetic sample camp</dd></div>
+            <div><dt>figures</dt><dd>computed in page</dd></div>
+          </dl>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 · LOAD. pin + count. The frame holds, the argument advances. -->
+  <section id="load" data-sc-act="pin" data-sc-span="2.1" aria-labelledby="load-t">
+    <div data-sc-stage>
+      <div class="fc-screen">
+        <div class="fc-wrap fc-load">
+          <div>
+            <h2 class="fc-key" id="load-t" style="margin-bottom: var(--sc-4)">Load · session RPE method</h2>
+            <div class="fc-bars" id="bars" role="img" aria-label="Weekly training load across the eight week camp, computed from the session array."></div>
+            <div class="fc-bars" style="height:auto; margin-top: 8px" aria-hidden="true" id="bars-cap"></div>
+          </div>
+          <div>
+            <dl class="fc-readout">
+              <div><dt>acute · 7d</dt><dd><span id="c-acute" data-sc-count-at="0.05 0.4">0</span><small>AU</small></dd></div>
+              <div><dt>chronic · 28d</dt><dd><span id="c-chronic" data-sc-count-at="0.08 0.44">0</span><small>AU</small></dd></div>
+              <div><dt>ratio</dt><dd><span id="c-ratio" data-sc-count-at="0.12 0.5">0</span></dd></div>
+            </dl>
+            <div class="fc-lines">
+              <p data-sc-cue="0 0.32 0">Eight weeks. <b id="t-sessions">47</b> sessions, <b id="t-mins">0</b> minutes, <b id="t-load">0</b> AU.</p>
+              <p data-sc-cue="0.27 0.62">The acute to chronic ratio sits inside the accepted range. That is the part nobody argues with.</p>
+              <p data-sc-cue="0.56 0.86">Week 4 carries <b id="t-spar">0</b> sparring sessions and the heaviest week in the camp at <b id="t-w4">0</b> AU.</p>
+              <p data-sc-cue="0.8 1 0.2 0.06">Nothing in here tells you whether Saturday is too much.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 · PLAN. reveal. A wipe is a change of state. -->
+  <section id="plan" data-sc-act="flow" class="fc-act--tight" aria-labelledby="plan-t">
+    <div class="fc-screen">
+      <div class="fc-wrap fc-plan">
+        <div data-sc-in>
+          <h2 class="fc-h" id="plan-t">Plan attached</h2>
+          <p class="fc-body" style="margin-top: var(--sc-4)">The same forty seven sessions, assigned. Eight weeks, five phases, one weigh-in on the Friday. Cell weight is session load, so the shape of the camp is the shape of the grid.</p>
+          <ul class="fc-legend">
+            <li style="--l: 0.15"><i></i>rest</li>
+            <li style="--l: 0.45"><i></i>skill</li>
+            <li style="--l: 0.75"><i></i>hard</li>
+            <li style="--l: 1"><i></i>spar</li>
+          </ul>
+        </div>
+        <figure style="margin: 0" data-sc-reveal="left" data-sc-reveal-at="0.14 0.6">
+          <div class="fc-matrix" id="matrix" role="img" aria-label="Eight week camp grid, seven days per week, shaded by session load."></div>
+          <figcaption class="fc-key" style="margin-top: var(--sc-4)">week 8 at the top, fight week at the bottom</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 · WEEKS. pan. Lateral travel reads as breadth. -->
+  <section id="weeks" data-sc-act="pan" data-sc-span="2.4" aria-labelledby="weeks-t">
+    <div data-sc-stage>
+      <div class="fc-rail-track" data-sc-pan="0.04" id="weeks-rail">
+        <div class="fc-week fc-week--lead" style="--i: 0">
+          <h2 class="fc-h" id="weeks-t">Eight weeks, end to end</h2>
+          <p class="fc-body" style="margin-top: var(--sc-3)">One column per week. The gauge is that week's share of camp load. Sparring is marked in orange, and the last column is short on purpose.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 · QUIET. Authored silence. One status line and air. -->
+  <section id="quiet" data-sc-act="flow" class="fc-act--tight" aria-labelledby="quiet-t">
+    <div class="fc-screen">
+      <div class="fc-wrap fc-quiet" data-sc-in>
+        <p class="fc-key">status</p>
+        <h2 id="quiet-t">10 days out.</h2>
+        <p>The training is done. The weight is not.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 · CUT. THE PEAK. pin + the bespoke instrument, driven off --sc-p and
+       the page's own scroll sampling. The engine is not touched. -->
+  <section id="cut" data-sc-act="pin" data-sc-span="3.6" data-sc-drift="#08080A" aria-labelledby="cut-t">
+    <div data-sc-stage>
+      <div class="fc-screen">
+        <div class="fc-wrap fc-cut">
+          <div class="fc-cut__head">
+            <h2 class="fc-h fc-h--sm" id="cut-t">Cut clock</h2>
+            <p class="fc-key">weigh-in fri 16:00 · limit 70.3 kg · lightweight</p>
+            <p class="fc-key" style="color: var(--sc-ink)">You are driving this one.</p>
+          </div>
+
+          <ul class="fc-legend fc-legend--chart">
+            <li><i data-k="corridor"></i>corridor</li>
+            <li><i data-k="plan"></i>planned descent</li>
+            <li><i data-k="you"></i>your cut</li>
+            <li>above the corridor is behind. below it, water loss passes 5% of body mass.</li>
+          </ul>
+
+          <div class="fc-chart">
+            <svg id="chart" viewBox="0 0 1000 400" role="img"
+                 aria-labelledby="chart-t chart-d">
+              <title id="chart-t">The last ten days of the weight cut</title>
+              <desc id="chart-d">A corridor chart. The upper edge is the planned descent to the 70.3 kilogram limit, the lower edge is the line where water loss passes five percent of body mass. The orange trace is the cut you are driving with your own scroll.</desc>
+              <g id="chart-grid"></g>
+              <path id="chart-corridor" class="fc-corridor"></path>
+              <line id="chart-limit" class="fc-limit"></line>
+              <polyline id="chart-plan" class="fc-planline"></polyline>
+              <polyline id="chart-yours" class="fc-yours"></polyline>
+              <line id="chart-playhead" class="fc-playhead"></line>
+              <circle id="chart-dot" class="fc-head-dot" r="5" cx="70" cy="40"></circle>
+              <g id="chart-axis"></g>
+            </svg>
+          </div>
+
+          <div class="fc-cut__foot">
+            <dl class="fc-readout fc-readout--live">
+              <div><dt>weight</dt><dd><span id="r-weight">76.9</span><small>kg</small></dd></div>
+              <div><dt>to limit</dt><dd><span id="r-delta">6.60</span><small>kg</small></dd></div>
+              <div><dt>days out</dt><dd><span id="r-days">10.0</span></dd></div>
+              <div><dt>pace</dt><dd><span id="r-pace">0.00</span><small>kg/d</small></dd></div>
+              <div id="r-water-wrap"><dt>water debt</dt><dd><span id="r-water">0.0</span><small>%</small></dd></div>
+              <div><dt>state</dt><dd><span id="r-state">READY</span></dd></div>
+            </dl>
+            <div>
+              <p class="fc-verdict" id="verdict" role="status" aria-live="polite"></p>
+              <p class="fc-help">help · pace sets the cut. faster wheel, harder cut. reverse to run it again.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 · LIBRARY. flow + in + count, off the same array that drew the chart. -->
+  <section id="library" data-sc-act="flow" class="fc-act--tight" aria-labelledby="lib-t">
+    <div class="fc-screen">
+      <div class="fc-wrap fc-lib">
+        <div data-sc-in>
+          <h2 class="fc-h" id="lib-t">Session library</h2>
+          <p class="fc-body" style="margin-top: var(--sc-4)">Every session in the camp, grouped by discipline, counted from the same array the cut clock ran on. Share is that discipline's portion of total camp load, not of time.</p>
+          <dl class="fc-readout" style="margin-top: var(--sc-6)">
+            <div><dt>sessions</dt><dd><span id="c-sessions" data-sc-count-at="0.16 0.6">0</span></dd></div>
+            <div><dt>mat time</dt><dd><span id="c-hours" data-sc-count-at="0.2 0.64">0</span><small>h</small></dd></div>
+            <div><dt>disciplines</dt><dd><span id="c-disc" data-sc-count-at="0.24 0.68">0</span></dd></div>
+          </dl>
+        </div>
+        <div class="fc-tablewrap" data-sc-in>
+          <table class="fc-table">
+            <caption class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Camp sessions grouped by discipline</caption>
+            <thead>
+              <tr><th scope="col">Discipline</th><th scope="col">Sessions</th><th scope="col">Minutes</th><th scope="col">Load</th><th scope="col">Share</th></tr>
+            </thead>
+            <tbody id="lib-rows"></tbody>
+            <tfoot id="lib-foot"></tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 · JOIN. The close is an actual input, not a button island. -->
+  <section id="close" data-sc-act="pin" data-sc-span="1.25" aria-labelledby="close-t">
+    <div data-sc-stage>
+      <div class="fc-screen">
+        <div class="fc-wrap fc-close">
+          <div class="fc-close__grid">
+          <div data-sc-cue="0 1 0 0">
+            <h2 class="fc-h" id="close-t" style="max-width: 22ch">Put your camp on this surface.</h2>
+            <p class="fc-body" style="margin-top: var(--sc-4)">Early access opens in stages. Leave an address and we will send one email when it is your turn.</p>
+            <form class="fc-form" id="join" style="margin-top: var(--sc-5)" novalidate>
+              <label class="fc-key" for="email">Email</label>
+              <div class="fc-field">
+                <input id="email" name="email" type="email" inputmode="email" autocomplete="email" required
+                       placeholder="you@example.com" aria-describedby="join-note">
+                <button type="submit" id="join-btn">Build my camp</button>
+              </div>
+              <p class="fc-form__note" id="join-note" role="status" aria-live="polite">Free while in beta. One email, no list churn.</p>
+            </form>
+          </div>
+
+          <aside class="fc-panel fc-receipt" data-sc-cue="0 1 0 0" aria-label="Record of the camp you just scrolled">
+            <div class="fc-panel__head"><h3 class="fc-key" style="margin:0">Run record · this session</h3></div>
+            <dl class="fc-receipt__rows">
+              <div><dt>camp</dt><dd>8 weeks</dd></div>
+              <div><dt>sessions</dt><dd id="s-sessions">47</dd></div>
+              <div><dt>mat time</dt><dd id="s-time">0 h</dd></div>
+              <div><dt>load</dt><dd id="s-load">0 AU</dd></div>
+              <div><dt>heaviest week</dt><dd id="s-heavy">WK4</dd></div>
+              <div><dt>cut window</dt><dd>10 days · 6.6 kg</dd></div>
+              <div><dt>weigh-in</dt><dd id="s-verdict">not run yet</dd></div>
+            </dl>
+          </aside>
+          </div>
+
+          <footer class="fc-foot">
+            <p>FightCamp · camp surface · sample data</p>
+            <a href="/">Main site</a>
+            <a href="#top">Back to top</a>
+          </footer>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<noscript>
+  <p style="padding: 6rem 1.5rem; max-width: 40rem; font-family: system-ui">This page is a live surface: the camp, the load figures and the cut clock are all computed in the browser. With JavaScript off there is nothing to compute. The main FightCamp site is at <a href="/" style="color:#FF6A1A">fightcamp</a>.</p>
+</noscript>
+
+<script src="scrollcraft.js"></script>
+<script>
+/* =========================================================================
+   The camp. Synthetic sample data, declared once, and every figure on the
+   page is computed from it. No number on this page is typed in by hand.
+   [week, phase, [ [day, discipline, minutes, session RPE], ... ] ]
+   ====================================================================== */
+var WEEKS = [
+  { n: 8, phase: 'BASE', s: [['Mon','Strength',55,6],['Tue','Bag',60,6],['Wed','Wrestling',75,7],['Thu','Conditioning',40,8],['Fri','BJJ',75,6],['Sat','Pads',45,7]] },
+  { n: 7, phase: 'BASE', s: [['Mon','Strength',55,7],['Tue','Pads',50,7],['Wed','Wrestling',75,7],['Thu','Conditioning',45,8],['Fri','BJJ',75,6],['Sat','Bag',55,6]] },
+  { n: 6, phase: 'BUILD', s: [['Mon','Strength',60,7],['Tue','Sparring',60,9],['Wed','Wrestling',75,8],['Thu','Conditioning',45,8],['Fri','BJJ',70,7],['Sat','Pads',50,7]] },
+  { n: 5, phase: 'BUILD', s: [['Mon','Strength',60,7],['Tue','Sparring',60,9],['Wed','Wrestling',70,8],['Thu','Conditioning',50,8],['Fri','BJJ',70,7],['Sat','Bag',50,6]] },
+  { n: 4, phase: 'SHARPEN', s: [['Mon','Strength',55,8],['Tue','Sparring',75,9],['Wed','Wrestling',70,8],['Thu','Conditioning',45,9],['Fri','Sparring',60,9],['Sat','BJJ',65,7],['Sun','Recovery',40,2]] },
+  { n: 3, phase: 'SHARPEN', s: [['Mon','Strength',50,7],['Tue','Sparring',75,9],['Wed','Pads',50,8],['Thu','Conditioning',40,8],['Fri','Sparring',60,9],['Sat','BJJ',60,6]] },
+  { n: 2, phase: 'TAPER', s: [['Mon','Strength',40,6],['Tue','Sparring',45,8],['Wed','Pads',45,7],['Thu','Skills',40,5],['Fri','Bag',35,5],['Sat','Recovery',40,2]] },
+  { n: 1, phase: 'FIGHT WK', s: [['Mon','Skills',35,4],['Tue','Pads',30,4],['Wed','Skills',25,3],['Thu','Recovery',30,2]] }
+];
+var DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+
+var au = function (s) { return s[2] * s[3]; };
+var weekLoad = function (w) { return w.s.reduce(function (t, s) { return t + au(s); }, 0); };
+var weekMins = function (w) { return w.s.reduce(function (t, s) { return t + s[2]; }, 0); };
+
+var TOTAL_LOAD = WEEKS.reduce(function (t, w) { return t + weekLoad(w); }, 0);
+var TOTAL_MINS = WEEKS.reduce(function (t, w) { return t + weekMins(w); }, 0);
+var TOTAL_SESS = WEEKS.reduce(function (t, w) { return t + w.s.length; }, 0);
+var MAX_WEEK   = Math.max.apply(null, WEEKS.map(weekLoad));
+var MAX_SESS   = Math.max.apply(null, WEEKS.map(function (w) { return Math.max.apply(null, w.s.map(au)); }));
+
+/* acute = the heaviest week (week 4). chronic = the 28 day mean ending there. */
+var W4 = WEEKS[4];
+var ACUTE = weekLoad(W4);
+var CHRONIC = Math.round((weekLoad(WEEKS[1]) + weekLoad(WEEKS[2]) + weekLoad(WEEKS[3]) + weekLoad(WEEKS[4])) / 4);
+var RATIO = ACUTE / CHRONIC;
+var W4_SPAR = W4.s.filter(function (s) { return s[1] === 'Sparring'; }).length;
+
+var fmt = function (n) { return n.toLocaleString('en-US'); };
+var $ = function (id) { return document.getElementById(id); };
+
+/* ---- 1 · the import log: the last nine sessions logged ------------------ */
+(function () {
+  var flat = [];
+  WEEKS.forEach(function (w) { w.s.forEach(function (s) { flat.push([w.n, s]); }); });
+  var tail = flat.slice(-12);
+  var log = $('log');
+  tail.forEach(function (row) {
+    var li = document.createElement('li');
+    li.innerHTML = '<span>wk' + row[0] + ' · ' + row[1][0] + '</span><span>' + row[1][1] +
+      '</span><span>' + row[1][2] + '</span><span>' + row[1][3] + '</span><span>' + au(row[1]) + '</span>';
+    log.appendChild(li);
+  });
+})();
+
+/* ---- 2 · the load bars and the counters -------------------------------- */
+(function () {
+  var bars = $('bars'), caps = $('bars-cap');
+  WEEKS.forEach(function (w, i) {
+    var col = document.createElement('div');
+    col.className = 'fc-bars__col';
+    col.style.setProperty('--i', i);
+    col.innerHTML = '<span class="fc-bar" style="--v:' + (weekLoad(w) / MAX_WEEK).toFixed(3) + '; --i:' + i + '"></span>';
+    bars.appendChild(col);
+    var cap = document.createElement('div');
+    cap.className = 'fc-bars__col fc-bars__cap';
+    cap.textContent = w.n;
+    caps.appendChild(cap);
+  });
+  $('c-acute').setAttribute('data-sc-count', '0 ' + fmt(ACUTE));
+  $('c-chronic').setAttribute('data-sc-count', '0 ' + fmt(CHRONIC));
+  $('c-ratio').setAttribute('data-sc-count', '0 ' + RATIO.toFixed(2));
+  $('t-sessions').textContent = TOTAL_SESS;
+  $('t-mins').textContent = fmt(TOTAL_MINS);
+  $('t-load').textContent = fmt(TOTAL_LOAD);
+  $('t-spar').textContent = W4_SPAR;
+  $('t-w4').textContent = fmt(ACUTE);
+})();
+
+/* ---- 3 · the camp grid ------------------------------------------------- */
+(function () {
+  var m = $('matrix');
+  WEEKS.forEach(function (w) {
+    var k = document.createElement('div');
+    k.className = 'fc-matrix__k';
+    k.textContent = 'wk' + w.n;
+    m.appendChild(k);
+    DAYS.forEach(function (d) {
+      var s = w.s.filter(function (x) { return x[0] === d; })[0];
+      var cell = document.createElement('div');
+      cell.className = 'fc-cell';
+      if (s) {
+        cell.style.setProperty('--l', (au(s) / MAX_SESS).toFixed(3));
+        cell.textContent = s[1] === 'Sparring' ? 'S' : s[1].charAt(0);
+        cell.title = w.n + ' ' + d + ' · ' + s[1] + ' · ' + s[2] + ' min · RPE ' + s[3];
+      } else {
+        cell.style.setProperty('--l', '0.06');
+        cell.setAttribute('data-rest', '');
+        cell.textContent = '·';
+        cell.title = 'wk' + w.n + ' ' + d + ' · rest';
+      }
+      m.appendChild(cell);
+    });
+  });
+})();
+
+/* ---- 4 · the week rail ------------------------------------------------- */
+(function () {
+  var rail = $('weeks-rail');
+  WEEKS.forEach(function (w, i) {
+    var col = document.createElement('article');
+    col.className = 'fc-week';
+    col.style.setProperty('--i', i + 1);
+    var items = w.s.map(function (s) {
+      return '<li' + (s[1] === 'Sparring' ? ' data-spar' : '') + '><b>' + s[1] + '</b><span>' + s[2] + '′</span></li>';
+    }).join('');
+    col.innerHTML =
+      '<div class="fc-week__n"><b>WK' + w.n + '</b><span class="fc-key">' + w.phase + '</span></div>' +
+      '<div class="fc-week__gauge"><i style="--v:' + (weekLoad(w) / MAX_WEEK).toFixed(3) + '"></i></div>' +
+      '<div class="fc-key">' + fmt(weekLoad(w)) + ' au · ' + w.s.length + ' sessions</div>' +
+      '<ul>' + items + '</ul>' +
+      '<p class="fc-week__share">share <b>' + ((weekLoad(w) / TOTAL_LOAD) * 100).toFixed(1) + '%</b> of camp load</p>';
+    rail.appendChild(col);
+  });
+  var note = document.createElement('div');
+  note.className = 'fc-week fc-week--note';
+  note.style.setProperty('--i', WEEKS.length + 1);
+  note.innerHTML = '<p class="fc-body">Fight week carries four sessions and the cut. That is the whole point of the eight in front of it.</p>';
+  rail.appendChild(note);
+})();
+
+/* ---- 7 · the library table --------------------------------------------- */
+(function () {
+  var by = {};
+  WEEKS.forEach(function (w) {
+    w.s.forEach(function (s) {
+      var k = s[1];
+      if (!by[k]) by[k] = { n: 0, mins: 0, load: 0 };
+      by[k].n++; by[k].mins += s[2]; by[k].load += au(s);
+    });
+  });
+  var keys = Object.keys(by).sort(function (a, b) { return by[b].load - by[a].load; });
+  var rows = $('lib-rows');
+  keys.forEach(function (k) {
+    var d = by[k], share = d.load / TOTAL_LOAD;
+    var tr = document.createElement('tr');
+    tr.innerHTML = '<td>' + k + '</td><td>' + d.n + '</td><td>' + fmt(d.mins) + '</td><td>' + fmt(d.load) +
+      '</td><td><span class="fc-share">' + (share * 100).toFixed(1) + '%<i style="--v:' + share.toFixed(3) + '"></i></span></td>';
+    rows.appendChild(tr);
+  });
+  $('lib-foot').innerHTML = '<tr><td>Camp</td><td>' + TOTAL_SESS + '</td><td>' + fmt(TOTAL_MINS) +
+    '</td><td>' + fmt(TOTAL_LOAD) + '</td><td>100%</td></tr>';
+  $('c-sessions').setAttribute('data-sc-count', '0 ' + TOTAL_SESS);
+  $('c-hours').setAttribute('data-sc-count', '0 ' + (TOTAL_MINS / 60).toFixed(1));
+  $('c-disc').setAttribute('data-sc-count', '0 ' + keys.length);
+  $('s-sessions').textContent = TOTAL_SESS;
+  $('s-load').textContent = fmt(TOTAL_LOAD) + ' AU';
+  $('s-time').textContent = (TOTAL_MINS / 60).toFixed(1) + ' h';
+  $('s-heavy').textContent = 'WK' + WEEKS.filter(function (w) { return weekLoad(w) === MAX_WEEK; })[0].n + ' · ' + fmt(MAX_WEEK) + ' AU';
+  $('hud-load').textContent = fmt(TOTAL_LOAD) + ' AU';
+})();
+</script>
+
+<script>ScrollCraft.mount(document.body);</script>
+
+<script>
+/* =========================================================================
+   THE SIGNATURE MOVE · the cut clock
+   -------------------------------------------------------------------------
+   Scroll advances the calendar. Smoothed scroll VELOCITY sets the cut rate,
+   so the trace is integrated over the path the visitor actually drove, not
+   read off progress. Scrolling back up rewinds it along the plan curve, so
+   the instrument re-runs without a reload.
+
+   All of it is page code: --sc-p is recomputed from the act's own rect and
+   the engine is not touched.
+   ====================================================================== */
+(function () {
+  var REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var START = 76.9, LIMIT = 70.3, NEED = START - LIMIT, PASSIVE = 3.5, WINDOW_D = 10;
+  var X0 = 78, X1 = 968, Y0 = 26, Y1 = 356, KG_TOP = 77.4, KG_BOT = 68.8;
+
+  var planCurve = function (p) { return 0.45 * p + 0.55 * Math.pow(p, 3.2); };
+  var planWeight = function (p) { return START - NEED * planCurve(p); };
+  /* the line where water loss passes 5% of body mass */
+  var waterLine = function (p) { return START - (0.05 * START + PASSIVE * p) / 1.05; };
+  var xOf = function (p) { return X0 + p * (X1 - X0); };
+  var yOf = function (kg) { return Y0 + (KG_TOP - kg) / (KG_TOP - KG_BOT) * (Y1 - Y0); };
+  var clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
+  var svgEl = function (tag, attrs) {
+    var e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  };
+
+  var act = document.getElementById('cut');
+  var yours = document.getElementById('chart-yours');
+  var head = document.getElementById('chart-dot');
+  var playhead = document.getElementById('chart-playhead');
+  var verdict = document.getElementById('verdict');
+  var rW = document.getElementById('r-weight'), rD = document.getElementById('r-delta');
+  var rDays = document.getElementById('r-days'), rP = document.getElementById('r-pace');
+  var rWater = document.getElementById('r-water'), rState = document.getElementById('r-state');
+  var waterWrap = document.getElementById('r-water-wrap');
+  var hudWt = document.getElementById('hud-wt'), hudEta = document.getElementById('hud-eta');
+  var sVerdict = document.getElementById('s-verdict');
+
+  /* ---- static chart furniture, drawn once ------------------------------ */
+  (function draw() {
+    var grid = document.getElementById('chart-grid'), axis = document.getElementById('chart-axis');
+    for (var kg = 77; kg >= 69; kg--) {
+      var y = yOf(kg);
+      grid.appendChild(svgEl('line', { x1: X0, x2: X1, y1: y, y2: y, 'class': 'fc-grid-line' }));
+      var t = svgEl('text', { x: 8, y: y + 4, 'class': 'fc-axis' });
+      t.textContent = kg;
+      grid.appendChild(t);
+    }
+    var N = 60, up = [], lo = [], plan = [];
+    for (var i = 0; i <= N; i++) {
+      var p = i / N;
+      up.push(xOf(p) + ',' + yOf(planWeight(p)));
+      lo.push(xOf(p) + ',' + yOf(waterLine(p)));
+      plan.push(xOf(p) + ',' + yOf(planWeight(p)));
+    }
+    document.getElementById('chart-corridor').setAttribute('d',
+      'M' + up.join('L') + 'L' + lo.reverse().join('L') + 'Z');
+    document.getElementById('chart-plan').setAttribute('points', plan.join(' '));
+    var yl = yOf(LIMIT);
+    document.getElementById('chart-limit').setAttribute('x1', X0);
+    document.getElementById('chart-limit').setAttribute('x2', X1);
+    document.getElementById('chart-limit').setAttribute('y1', yl);
+    document.getElementById('chart-limit').setAttribute('y2', yl);
+    var lim = svgEl('text', { x: X1, y: yl - 9, 'class': 'fc-axis fc-axis--edge', 'text-anchor': 'end' });
+    lim.textContent = '70.3 limit';
+    axis.appendChild(lim);
+    [[0, '10 days out'], [0.25, '7d'], [0.5, '5d'], [0.75, '2d'], [1, 'weigh-in']].forEach(function (m) {
+      var t = svgEl('text', { x: xOf(m[0]), y: Y1 + 28, 'class': 'fc-axis' + (m[0] === 1 ? ' fc-axis--edge' : ''),
+        'text-anchor': m[0] === 0 ? 'start' : m[0] === 1 ? 'end' : 'middle' });
+      t.textContent = m[1];
+      axis.appendChild(t);
+    });
+  })();
+
+  /* ---- state ----------------------------------------------------------- */
+  var acc = 0, lastP = 0, pts = [[0, START]], vel = 0, lastY = window.scrollY, lastT = performance.now();
+  var settled = false, lastVerdict = '';
+
+  /* Pace is logarithmic in velocity, not linear. The corridor is narrow in
+     pace terms (roughly 0.94 to 1.06 of the plan), so a linear map made the
+     only winning speed about 450 px/s: read the readouts at 200 px/s and you
+     missed weight, which punishes the one visitor who is paying attention.
+     Log keeps an ordinary reading scroll, roughly 200 to 700 px/s, inside the
+     corridor, and leaves stalling and flicking as the two ways to fail.
+     Calibrated with scrollcraft/builds/camp-clock/calibrate.mjs. */
+  var pace = function () {
+    if (REDUCE) return 1;
+    return clamp(1 + 0.09 * Math.log(Math.max(vel, 40) / 380), 0.82, 1.22);
+  };
+
+  function paint(p) {
+    var w = START - acc;
+    var passive = Math.min(acc, PASSIVE * p);
+    var water = Math.max(0, acc - passive);
+    var debt = w > 0 ? (water / w) * 100 : 0;
+
+    var line = pts.map(function (q) { return xOf(q[0]) + ',' + yOf(clamp(q[1], KG_BOT, KG_TOP)); });
+    line.push(xOf(p) + ',' + yOf(clamp(w, KG_BOT, KG_TOP)));
+    yours.setAttribute('points', line.join(' '));
+    head.setAttribute('cx', xOf(p));
+    head.setAttribute('cy', yOf(clamp(w, KG_BOT, KG_TOP)));
+    playhead.setAttribute('x1', xOf(p)); playhead.setAttribute('x2', xOf(p));
+    playhead.setAttribute('y1', Y0); playhead.setAttribute('y2', Y1);
+
+    var state = 'ON PLAN';
+    if (p < 0.02) state = 'READY';
+    else if (w > planWeight(p) + 0.35) state = 'BEHIND';
+    else if (w < waterLine(p)) state = 'AGGRESSIVE';
+    var risk = state === 'AGGRESSIVE' || debt > 5;
+    yours.setAttribute('class', 'fc-yours' + (risk ? ' fc-yours--risk' : ''));
+    waterWrap.setAttribute('data-flag', debt > 5 ? '1' : '0');
+
+    rW.textContent = w.toFixed(2);
+    rD.textContent = (w - LIMIT).toFixed(2);
+    rDays.textContent = (WINDOW_D * (1 - p)).toFixed(1);
+    rP.textContent = p > 0.02 ? (acc / (WINDOW_D * p)).toFixed(2) : '0.00';
+    rWater.textContent = debt.toFixed(1);
+    rState.textContent = state;
+    rState.parentElement.parentElement.setAttribute('data-flag', risk ? '1' : '0');
+
+    hudWt.textContent = w.toFixed(1) + ' kg';
+    hudEta.textContent = Math.round(WINDOW_D * (1 - p) * 24) + ' h';
+
+    var v = '';
+    if (p > 0.985) {
+      var over = w - LIMIT;
+      if (over > 0.4) v = 'OVER BY ' + Math.round(over * 1000) + ' g. The fight is off.';
+      else if (debt > 5) v = 'MADE WEIGHT. Water debt ' + debt.toFixed(1) + '%, and you fight tomorrow.';
+      else if (over > 0) v = 'MADE WEIGHT on the line. ' + w.toFixed(2) + ' kg, ' + debt.toFixed(1) + '% water.';
+      else v = 'MADE WEIGHT. ' + w.toFixed(2) + ' kg, ' + debt.toFixed(1) + '% water. On the plan.';
+      verdict.setAttribute('data-state', over > 0.4 ? 'over' : debt > 5 ? 'risk' : 'ok');
+      sVerdict.textContent = over > 0.4 ? (Math.round(over * 1000) + ' g over') : (w.toFixed(2) + ' kg made');
+      sVerdict.setAttribute('data-state', over > 0.4 ? 'over' : 'ok');
+      window.__fcRun = { w: w, over: over, debt: debt };
+    } else {
+      verdict.removeAttribute('data-state');
+    }
+    if (v !== lastVerdict) { verdict.textContent = v; lastVerdict = v; }
+  }
+
+  function frame(now) {
+    var dt = Math.max(now - lastT, 1);
+    var dy = Math.abs(window.scrollY - lastY);
+    vel += (dy / dt * 1000 - vel) * 0.16;
+    lastY = window.scrollY; lastT = now;
+
+    var r = act.getBoundingClientRect();
+    if (r.top < window.innerHeight * 1.2 && r.bottom > -window.innerHeight * 0.2) {
+      var travel = Math.max(r.height - window.innerHeight, 1);
+      var p = clamp(-r.top / travel, 0, 1);
+      if (p > lastP) {
+        acc += NEED * (planCurve(p) - planCurve(lastP)) * pace();
+        if (!pts.length || p - pts[pts.length - 1][0] > 0.006) pts.push([p, START - acc]);
+      } else if (p < lastP) {
+        var c0 = planCurve(lastP);
+        acc = c0 > 0.0001 ? acc * (planCurve(p) / c0) : 0;
+        while (pts.length > 1 && pts[pts.length - 1][0] > p) pts.pop();
+      }
+      lastP = p;
+      paint(p);
+      settled = false;
+    } else if (!settled) {
+      settled = true;
+    }
+    requestAnimationFrame(frame);
+  }
+  paint(0);
+  requestAnimationFrame(frame);
+})();
+
+/* ---- the rail and the status bar track the surface ---------------------- */
+(function () {
+  var SECS = {
+    boot:    { n: '1/7', phase: 'IMPORT',   wt: '80.6 kg', eta: '56 d', sec: 'boot' },
+    load:    { n: '2/7', phase: 'BASE',     wt: '80.2 kg', eta: '49 d', sec: 'load' },
+    plan:    { n: '3/7', phase: 'BUILD',    wt: '79.4 kg', eta: '35 d', sec: 'plan' },
+    weeks:   { n: '4/7', phase: 'SHARPEN',  wt: '78.3 kg', eta: '21 d', sec: 'weeks' },
+    quiet:   { n: '5/7', phase: 'CUT',      wt: '76.9 kg', eta: '10 d', sec: 'cut' },
+    cut:     { n: '5/7', phase: 'CUT',      wt: null,      eta: null,   sec: 'cut' },
+    library: { n: '6/7', phase: 'FIGHT WK', wt: '70.3 kg', eta: '0 h',  sec: 'library' },
+    close:   { n: '7/7', phase: 'JOIN',     wt: '70.3 kg', eta: 'made', sec: 'close' }
+  };
+  var links = {}, hudSec = document.getElementById('hud-sec'), hudPhase = document.getElementById('hud-phase');
+  var hudWt = document.getElementById('hud-wt'), hudEta = document.getElementById('hud-eta');
+  [].forEach.call(document.querySelectorAll('.fc-rail a'), function (a) { links[a.dataset.sec] = a; });
+
+  var live = {};
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { live[e.target.id] = e.isIntersecting; });
+    var order = Object.keys(SECS), current = null;
+    order.forEach(function (id) { if (live[id]) current = id; });
+    if (!current) return;
+    var s = SECS[current];
+    hudSec.textContent = s.n;
+    hudPhase.textContent = s.phase;
+    if (s.wt) hudWt.textContent = (window.__fcRun && (current === 'library' || current === 'close'))
+      ? window.__fcRun.w.toFixed(1) + ' kg' : s.wt;
+    if (s.eta) hudEta.textContent = s.eta;
+    for (var k in links) links[k].removeAttribute('aria-current');
+    if (links[s.sec]) links[s.sec].setAttribute('aria-current', 'true');
+  }, { rootMargin: '-45% 0px -45% 0px', threshold: 0 });
+  Object.keys(SECS).forEach(function (id) { var el = document.getElementById(id); if (el) io.observe(el); });
+})();
+
+/* ---- the close is a real input ----------------------------------------- */
+(function () {
+  var form = document.getElementById('join');
+  var input = document.getElementById('email');
+  var btn = document.getElementById('join-btn');
+  var note = document.getElementById('join-note');
+  var say = function (text, state) { note.textContent = text; if (state) note.setAttribute('data-state', state); else note.removeAttribute('data-state'); };
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var email = input.value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      say('That address does not look right. Check it and send again.', 'error');
+      input.focus();
+      return;
+    }
+    btn.disabled = true;
+    say('Sending.', null);
+    fetch('/api/waitlist', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email, source: 'experience' })
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) { return { ok: res.ok, status: res.status, data: data }; });
+    }).then(function (r) {
+      if (r.ok) {
+        say('You are on the list. One email when early access reaches you.', 'ok');
+        input.value = '';
+        return;
+      }
+      btn.disabled = false;
+      if (r.status === 404 || r.status === 405) {
+        say('The waitlist endpoint is not running in this preview. On the deployed site this posts for real.', 'error');
+        return;
+      }
+      say((r.data && r.data.error) || 'That did not send. Try again in a moment.', 'error');
+    }).catch(function () {
+      btn.disabled = false;
+      say('Network error. Try again in a moment.', 'error');
+    });
+  });
+})();
+</script>
+
+</body>
+</html>

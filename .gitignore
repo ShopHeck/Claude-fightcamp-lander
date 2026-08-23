@@ -9,3 +9,7 @@ dist
 .vercel
 next-env.d.ts
 .cache
+
+# scrollcraft build lab: raw verification frames and harness deps
+scrollcraft/builds/*/lab/
+scrollcraft/builds/*/node_modules/

@@ -1,0 +1,8 @@
+{
+  "name": "camp-clock-lab",
+  "private": true,
+  "description": "verification harness deps for the camp-clock build",
+  "dependencies": {
+    "playwright-core": "^1.62.1"
+  }
+}
