@@ -236,14 +236,62 @@ rewrite of the line: every column now carries its share of camp load, which is a
 fact the grid in act 3 cannot give you, and the columns answer the pointer. The
 curve line now reads *breadth*, which is what a lateral act is actually for.
 
-### What the harness cannot cover
+### Calibration, and the defect it found
 
-- The cut clock's calibration under a real hand. The harness scrolls in jumps, so
-  it always runs the instrument at maximum pace and always lands on the
-  aggressive verdict. Under reduced motion, where the velocity term is dropped,
-  it lands on 70.30 kg at 4.4% water, which is the on-plan result, so the model
-  itself is confirmed at both ends. What is unverified is whether a normal wheel
-  pace sits comfortably inside the corridor on other machines.
-- The live waitlist POST. `/api/waitlist` is a Cloudflare Pages function and does
-  not run under the static preview server, so the form was verified through its
-  validation, disabled, error and preview-fallback states only.
+The harness scrolls in jumps, so it always runs the instrument at maximum pace.
+That leaves the question the harness cannot answer: does an ordinary hand land in
+the corridor? `calibrate.mjs` drives the peak act at real wall-clock speeds to
+find out. The first run, against the linear pace map:
+
+```
+ 180 px/s  (13.0s through the act)  ->  71.39 kg  2.8% water  OVER BY 1086 g
+ 300 px/s  ( 7.8s)                  ->  70.80 kg  3.7% water  OVER BY 495 g
+ 450 px/s  ( 5.2s)                  ->  70.06 kg  4.8% water  ON PLAN
+ 700 px/s  ( 3.3s)                  ->  68.86 kg  6.6% water  AGGRESSIVE
+```
+
+**Only one speed worked, and it was faster than reading pace.** The act puts six
+readouts, a corridor and a legend on screen and then failed anybody who slowed
+down to look at them. The instrument was punishing attention, which is the exact
+opposite of what the peak is for, and nothing in three green harness passes could
+have said so.
+
+The cause was the shape of the map, not the physiology: the corridor is narrow in
+pace terms (about 0.94 to 1.06 of the plan), so a linear velocity-to-pace map
+turns a small speed difference into a missed weigh-in. Pace is logarithmic in
+velocity now, `1 + 0.09 * ln(v / 380)`, clamped to 0.82 and 1.22. The model, the
+corridor and the drawn chart are untouched.
+
+```
+ 180 px/s  (13.0s through the act)  ->  70.72 kg  3.8% water  OVER BY 423 g
+ 300 px/s  ( 7.8s)                  ->  70.42 kg  4.2% water  MADE, on the line
+ 450 px/s  ( 5.2s)                  ->  70.17 kg  4.6% water  MADE, on the plan
+ 700 px/s  ( 3.3s)                  ->  69.91 kg  5.0% water  MADE, on the plan
+1200 px/s  ( 1.9s)                  ->  69.59 kg  5.5% water  AGGRESSIVE
+2400 px/s  ( 1.0s)                  ->  69.18 kg  6.1% water  AGGRESSIVE
+```
+
+The corridor now covers roughly 250 to 900 px/s, which is ordinary scrolling, and
+the two failures are what they should be: stall and you arrive over, flick and
+you arrive dehydrated. Under reduced motion the velocity term is dropped
+entirely and the run lands on 70.30 kg at 3.7% water, the on-plan result, which
+confirms the model independently of the mapping.
+
+### What is still not verified
+- **The live waitlist POST.** `/api/waitlist` is a Cloudflare Pages function and
+  does not run under the static preview server, so the form was verified through
+  its validation, disabled, error and preview-fallback states only. The deployed
+  Cloudflare preview could not be reached from the build environment either: the
+  agent proxy denies `pages.dev` by policy.
+- **Real input devices.** Calibration drives `scrollTo` at measured rates, which
+  is a faithful model of velocity but not of a trackpad's inertia or a phone's
+  fling. Both sit at the fast end, where the instrument flags rather than breaks.
+
+### The built export
+
+Verified separately from the source folder, with `smoke.mjs` against `out/` after
+`npm run build`: the static export ships `/experience/` with its engine, fonts and
+stylesheet, the page renders with Archivo loaded, the camp computes (12 log rows,
+8 week columns, 9 discipline rows, 17,735 AU), the cut clock integrates a 54 point
+trace and resolves a verdict, the run record carries that verdict into the close,
+and there are no console errors or failed requests.

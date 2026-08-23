@@ -810,10 +810,16 @@ var $ = function (id) { return document.getElementById(id); };
   var acc = 0, lastP = 0, pts = [[0, START]], vel = 0, lastY = window.scrollY, lastT = performance.now();
   var settled = false, lastVerdict = '';
 
+  /* Pace is logarithmic in velocity, not linear. The corridor is narrow in
+     pace terms (roughly 0.94 to 1.06 of the plan), so a linear map made the
+     only winning speed about 450 px/s: read the readouts at 200 px/s and you
+     missed weight, which punishes the one visitor who is paying attention.
+     Log keeps an ordinary reading scroll, roughly 200 to 700 px/s, inside the
+     corridor, and leaves stalling and flicking as the two ways to fail.
+     Calibrated with scrollcraft/builds/camp-clock/calibrate.mjs. */
   var pace = function () {
     if (REDUCE) return 1;
-    var vn = clamp(vel / 420, 0, 2.6);
-    return clamp(0.70 + 0.30 * vn, 0.6, 1.5);
+    return clamp(1 + 0.09 * Math.log(Math.max(vel, 40) / 380), 0.82, 1.22);
   };
 
   function paint(p) {
